@@ -17,6 +17,7 @@
 把 `index.html` 里的 SVG + CSS 卡通鹈鹕骑车动画，用**纯 C** 移植成一个原生 x64 UEFI Shell 应用：GOP 双缓冲、自研抗锯齿矢量光栅器、预渲染视差瓦片、逐帧骨骼与踩踏动画。不依赖 LVGL、外部图形库、JS 或任何图片/字体资源，整个应用只有一个约 410 KB 的 `.efi`。
 
 - 仓库地址：<https://github.com/MikeWuPing/PelicanBike>
+- 直接下载可运行 EFI：[Releases · v0.1.0.9](https://github.com/MikeWuPing/PelicanBike/releases/tag/v0.1.0.9)（附件 `PelicanBike.efi`，约 410 KB）
 - 许可证：MIT
 
 ![1280x720 实机截图](docs/screenshots/uefi_1280x720_a.png)
@@ -252,6 +253,7 @@ PelicanBike/
 PelicanBike is a native x64 UEFI Shell application that renders the cartoon pelican-on-a-bicycle scene from the original HTML/SVG/CSS animation entirely in **pure C**: GOP double buffering, a self-contained anti-aliased vector rasterizer, pre-rendered parallax tiles and per-frame skeletal/pedaling animation. No LVGL, no external graphics library, no JavaScript, no image or font assets — just one ~410 KB `.efi`.
 
 - Repository: <https://github.com/MikeWuPing/PelicanBike>
+- Prebuilt EFI download: [Releases · v0.1.0.9](https://github.com/MikeWuPing/PelicanBike/releases/tag/v0.1.0.9) (`PelicanBike.efi`, ~410 KB)
 - License: MIT
 
 ![UEFI 1280x720 screenshot](docs/screenshots/uefi_1280x720_a.png)
