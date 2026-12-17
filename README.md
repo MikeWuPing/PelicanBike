@@ -232,6 +232,7 @@ PelicanBike/
 ├── firmware/             验证用 OVMF_CODE.fd / OVMF_VARS.fd + Shell.efi（BOOTX64.EFI）
 ├── docs/reference/       原始 HTML（ArtData 的生成来源）
 ├── docs/screenshots/     QEMU 实拍截图、试玩 GIF、串口日志
+├── docs/covers/          推广题图（知乎 1200×675、微信 1080×460、微信方形 500×500）
 ├── dist/PelicanBike.efi  可直接拷贝运行的 EFI 应用
 ├── LICENSE               MIT
 └── VERSION.txt           主版本 + 构建号
