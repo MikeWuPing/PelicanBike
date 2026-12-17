@@ -1,0 +1,8 @@
+serialwait|PELICANREADY
+t1.5
+screendump first
+t1.5
+screendump second
+t1.5
+screendump third
+done

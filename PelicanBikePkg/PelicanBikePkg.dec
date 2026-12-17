@@ -1,0 +1,21 @@
+## @file
+# PelicanBike package declaration (UEFI Shell animated scene).
+#
+# Pure ASCII only: BaseTools parses meta files with the cp936 code page.
+#
+
+[Defines]
+  DEC_SPECIFICATION              = 0x00010005
+  PACKAGE_NAME                   = PelicanBikePkg
+  PACKAGE_GUID                   = 2F6B8C1A-7D4E-4A93-B6E2-5C1F9A3D8E70
+  PACKAGE_VERSION                = 1.0
+
+[Includes]
+  .
+
+[LibraryClasses]
+
+[Guids]
+  gPelicanBikeTokenSpaceGuid = { 0x2F6B8C1A, 0x7D4E, 0x4A93, { 0xB6, 0xE2, 0x5C, 0x1F, 0x9A, 0x3D, 0x8E, 0x70 } }
+
+[Protocols]

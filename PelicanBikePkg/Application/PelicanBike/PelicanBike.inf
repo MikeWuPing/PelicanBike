@@ -1,0 +1,51 @@
+## @file
+# PelicanBike: cartoon pelican riding a bicycle (UEFI Shell application).
+# GOP double-buffered software renderer, pure C, no external libraries.
+#
+# Pure ASCII only: BaseTools parses meta files with the cp936 code page.
+#
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = PelicanBike
+  FILE_GUID                      = 8C4E2A61-3B7D-4F58-9A1E-6D2C0F7B4E93
+  MODULE_TYPE                    = UEFI_APPLICATION
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = UefiMain
+
+[Sources]
+  Main.c
+  Gfx.c
+  Gfx.h
+  Font8x8.c
+  Font8x8.h
+  Anim.c
+  Anim.h
+  Pelican.c
+  Pelican.h
+  ArtData.c
+  ArtData.h
+  Version.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  ShellPkg/ShellPkg.dec
+  PelicanBikePkg/PelicanBikePkg.dec
+
+[LibraryClasses]
+  UefiLib
+  UefiBootServicesTableLib
+  UefiApplicationEntryPoint
+  BaseMemoryLib
+  BaseLib
+  PrintLib
+  DebugLib
+  MemoryAllocationLib
+  CompilerIntrinsicsLib
+
+[Protocols]
+  gEfiGraphicsOutputProtocolGuid
+  gEfiShellParametersProtocolGuid
+
+[Depex]
+  TRUE

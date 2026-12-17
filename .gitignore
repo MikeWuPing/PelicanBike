@@ -1,0 +1,9 @@
+Build/
+qemu_disk/
+qemu_disk.img
+run_logs/
+snapshot/
+*.obj
+*.pdb
+*.dll
+__pycache__/

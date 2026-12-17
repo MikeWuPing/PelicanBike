@@ -1,0 +1,4 @@
+serialwait|PELICANREADY
+t1
+screendump mode720
+done

@@ -1,0 +1,26 @@
+serialwait|PELICANREADY
+t0.6
+screendump c1_run
+spc
+t0.5
+screendump c2_paused
+t0.8
+screendump c3_paused_later
+spc
+t0.4
+equal
+t0.4
+minus
+minus
+t0.4
+screendump c4_speed
+r
+t0.4
+h
+t0.4
+screendump c5_nohelp
+h
+t0.3
+esc
+t1.5
+done

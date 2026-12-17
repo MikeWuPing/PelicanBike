@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>骑自行车的卡通鹈鹕 · 纯 CSS 动画</title>
+<style>
+    :root {
+      --ink: #22344A;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; }
+    body {
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 40%, #2b4f72 0%, #102033 75%);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    .scene-wrap {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    svg.scene {
+      display: block;
+      width: 100%;
+      height: 100%;
+      user-select: none;
+    }
+
+    /* ---------- generic helpers ---------- */
+    .track, .wheel, .crank, .sun-rays, .sun-core,
+    .body-bob, .head-nod, .wing, .scarf-tail,
+    .leg-seg, .pedal-group, .chainring, .sprocket {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    /* ---------- background parallax ---------- */
+    .track { animation-timing-function: linear; animation-iteration-count: infinite; }
+    .clouds-track { animation-name: slide-clouds; animation-duration: 80s; }
+    .hills-far-track { animation-name: slide-hills-far; animation-duration: 40s; }
+    .hills-near-track { animation-name: slide-hills-near; animation-duration: 26s; }
+    .mid-track { animation-name: slide-mid; animation-duration: 9.2308s; }
+    .near-track { animation-name: slide-near; animation-duration: 2s; }
+    .road-track { animation-name: slide-road; animation-duration: 1s; }
+    .fg-track { animation-name: slide-fg; animation-duration: 1s; }
+
+    @keyframes slide-clouds { from { transform: translateX(0); } to { transform: translateX(-1400px); } }
+    @keyframes slide-hills-far { from { transform: translateX(0); } to { transform: translateX(-1200px); } }
+    @keyframes slide-hills-near { from { transform: translateX(0); } to { transform: translateX(-1200px); } }
+    @keyframes slide-mid { from { transform: translateX(0); } to { transform: translateX(-1200px); } }
+    @keyframes slide-near { from { transform: translateX(0); } to { transform: translateX(-600px); } }
+    @keyframes slide-road { from { transform: translateX(0); } to { transform: translateX(-552.9203px); } }
+    @keyframes slide-fg { from { transform: translateX(0); } to { transform: translateX(-700px); } }
+
+    /* ---------- sun ---------- */
+    .sun-rays {
+      transform-origin: 1035px 105px;
+      animation: spin 55s linear infinite;
+    }
+    .sun-core {
+      transform-origin: 1035px 105px;
+      animation: sun-pulse 4.8s ease-in-out infinite;
+    }
+    @keyframes sun-pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+
+    /* ---------- wheels / cranks / chain ---------- */
+    .wheel { animation: spin 1s linear infinite; }
+    .wheel-rear { transform-origin: 392px 516px; }
+    .wheel-front { transform-origin: 810px 516px; }
+    .crank {
+      transform-origin: 558px 516px;
+      animation: spin 1.5s linear infinite;
+    }
+    .chainring {
+      transform-origin: 558px 516px;
+      animation: spin 1.5s linear infinite;
+    }
+    .sprocket {
+      transform-origin: 392px 516px;
+      animation: spin 1s linear infinite;
+    }
+    .chain-links {
+      stroke-dasharray: 9 7;
+      animation: chain-flow 0.14147s linear infinite;
+    }
+    @keyframes chain-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -16; } }
+
+    /* ---------- pelican body / head / wings / scarf ---------- */
+    .body-bob { animation: body-bob 0.75s linear infinite; }
+    .head-nod { animation: head-nod 1.5s linear infinite; }
+    .wing-near { animation: wing-near 1.5s linear infinite; }
+    .wing-far { animation: wing-far 1.5s linear infinite; }
+    .scarf-tail-a { animation: scarf-a 1.5s linear infinite; }
+    .scarf-tail-b { animation: scarf-b 1.5s linear infinite; }
+
+    /* ---------- legs / pedals ---------- */
+    .leg-seg { animation-duration: 1.5s; animation-timing-function: linear; animation-iteration-count: infinite; }
+    .thigh-near { animation-name: thigh-near; }
+    .shin-near { animation-name: shin-near; }
+    .thigh-far { animation-name: thigh-far; }
+    .shin-far { animation-name: shin-far; }
+    .pedal-group { animation-duration: 1.5s; animation-timing-function: linear; animation-iteration-count: infinite; }
+    .pedal-near { animation-name: pedal-near; }
+    .pedal-far { animation-name: pedal-far; }
+
+    /* ---------- dust + shadow ---------- */
+    .dust {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: dust 1.05s ease-out infinite;
+      opacity: 0;
+    }
+    .dust-2 { animation-delay: 0.35s; }
+    .dust-3 { animation-delay: 0.7s; }
+    @keyframes dust {
+      0% { transform: translate(0, 0) scale(0.35); opacity: 0; }
+      18% { opacity: 0.55; }
+      100% { transform: translate(-105px, -30px) scale(1.45); opacity: 0; }
+    }
+    .ground-shadow {
+      transform-box: view-box;
+      transform-origin: 600px 608px;
+      animation: shadow-pulse 0.75s linear infinite;
+    }
+    @keyframes shadow-pulse {
+      0%, 100% { transform: scaleX(1); opacity: 0.3; }
+      50% { transform: scaleX(1.035); opacity: 0.26; }
+    }
+
+    /* ---------- responsive ---------- */
+    /* ultrawide screens: keep the full 16:9 scene intact, let a matching gradient fill the sides */
+    @media (min-aspect-ratio: 21/10) {
+      .scene-wrap {
+        background: radial-gradient(circle at 50% 40%, #2B4F72 0%, #102033 75%);
+      }
+      svg.scene {
+        width: auto;
+        height: 100%;
+        max-width: none;
+        box-shadow: 0 0 70px rgba(0, 0, 0, 0.45);
+      }
+    }
+    /* portrait screens: show the whole illustration as a framed card with a small title */
+    @media (max-aspect-ratio: 1/1) {
+      .scene-wrap {
+        flex-direction: column;
+        gap: clamp(12px, 2.4vh, 22px);
+        padding: 6vh 2vw;
+        background: linear-gradient(180deg, #3FA9E8 0%, #6FCBF3 38%, #B9EAFB 68%, #E9F8FB 100%);
+      }
+      .scene-wrap::before {
+        content: "骑自行车的鹈鹕";
+        font-size: clamp(22px, 6.6vw, 38px);
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        color: #123650;
+        text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6);
+      }
+      .scene-wrap::after {
+        content: "阳光 · 微风 · 一路向前";
+        font-size: clamp(12px, 3.4vw, 17px);
+        font-weight: 600;
+        letter-spacing: 0.24em;
+        color: #1F5A7C;
+      }
+      svg.scene {
+        width: min(96vw, 760px);
+        height: auto;
+        aspect-ratio: 16 / 9;
+        border-radius: 18px;
+        box-shadow: 0 18px 50px rgba(12, 50, 82, 0.3), 0 0 0 4px rgba(255, 255, 255, 0.5);
+      }
+    }
+
+
+    /* ============ GENERATED KEYFRAMES (baked kinematics) ============ */
+      @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+      @keyframes body-bob {
+        0% { transform: translateY(0px); }
+        4.1667% { transform: translateY(-0.068px); }
+        8.3333% { transform: translateY(-0.268px); }
+        12.5% { transform: translateY(-0.586px); }
+        16.6667% { transform: translateY(-1px); }
+        20.8333% { transform: translateY(-1.482px); }
+        25% { transform: translateY(-2px); }
+        29.1667% { transform: translateY(-2.518px); }
+        33.3333% { transform: translateY(-3px); }
+        37.5% { transform: translateY(-3.414px); }
+        41.6667% { transform: translateY(-3.732px); }
+        45.8333% { transform: translateY(-3.932px); }
+        50% { transform: translateY(-4px); }
+        54.1667% { transform: translateY(-3.932px); }
+        58.3333% { transform: translateY(-3.732px); }
+        62.5% { transform: translateY(-3.414px); }
+        66.6667% { transform: translateY(-3px); }
+        70.8333% { transform: translateY(-2.518px); }
+        75% { transform: translateY(-2px); }
+        79.1667% { transform: translateY(-1.482px); }
+        83.3333% { transform: translateY(-1px); }
+        87.5% { transform: translateY(-0.586px); }
+        91.6667% { transform: translateY(-0.268px); }
+        95.8333% { transform: translateY(-0.068px); }
+        100% { transform: translateY(0px); }
+      }
+
+      @keyframes thigh-near {
+        0% { transform: translate(500px, 332px) rotate(24.402deg); }
+        2.0833% { transform: translate(500px, 331.93px) rotate(27.044deg); }
+        4.1667% { transform: translate(500px, 331.73px) rotate(29.804deg); }
+        6.25% { transform: translate(500px, 331.41px) rotate(32.636deg); }
+        8.3333% { transform: translate(500px, 331px) rotate(35.487deg); }
+        10.4167% { transform: translate(500px, 330.52px) rotate(38.294deg); }
+        12.5% { transform: translate(500px, 330px) rotate(40.988deg); }
+        14.5833% { transform: translate(500px, 329.48px) rotate(43.493deg); }
+        16.6667% { transform: translate(500px, 329px) rotate(45.729deg); }
+        18.75% { transform: translate(500px, 328.59px) rotate(47.619deg); }
+        20.8333% { transform: translate(500px, 328.27px) rotate(49.102deg); }
+        22.9167% { transform: translate(500px, 328.07px) rotate(50.141deg); }
+        25% { transform: translate(500px, 328px) rotate(50.729deg); }
+        27.0833% { transform: translate(500px, 328.07px) rotate(50.891deg); }
+        29.1667% { transform: translate(500px, 328.27px) rotate(50.669deg); }
+        31.25% { transform: translate(500px, 328.59px) rotate(50.118deg); }
+        33.3333% { transform: translate(500px, 329px) rotate(49.291deg); }
+        35.4167% { transform: translate(500px, 329.48px) rotate(48.236deg); }
+        37.5% { transform: translate(500px, 330px) rotate(46.995deg); }
+        39.5833% { transform: translate(500px, 330.52px) rotate(45.598deg); }
+        41.6667% { transform: translate(500px, 331px) rotate(44.07deg); }
+        43.75% { transform: translate(500px, 331.41px) rotate(42.427deg); }
+        45.8333% { transform: translate(500px, 331.73px) rotate(40.681deg); }
+        47.9167% { transform: translate(500px, 331.93px) rotate(38.838deg); }
+        50% { transform: translate(500px, 332px) rotate(36.905deg); }
+        52.0833% { transform: translate(500px, 331.93px) rotate(34.885deg); }
+        54.1667% { transform: translate(500px, 331.73px) rotate(32.786deg); }
+        56.25% { transform: translate(500px, 331.41px) rotate(30.62deg); }
+        58.3333% { transform: translate(500px, 331px) rotate(28.404deg); }
+        60.4167% { transform: translate(500px, 330.52px) rotate(26.162deg); }
+        62.5% { transform: translate(500px, 330px) rotate(23.927deg); }
+        64.5833% { transform: translate(500px, 329.48px) rotate(21.74deg); }
+        66.6667% { transform: translate(500px, 329px) rotate(19.647deg); }
+        68.75% { transform: translate(500px, 328.59px) rotate(17.699deg); }
+        70.8333% { transform: translate(500px, 328.27px) rotate(15.947deg); }
+        72.9167% { transform: translate(500px, 328.07px) rotate(14.439deg); }
+        75% { transform: translate(500px, 328px) rotate(13.216deg); }
+        77.0833% { transform: translate(500px, 328.07px) rotate(12.313deg); }
+        79.1667% { transform: translate(500px, 328.27px) rotate(11.753deg); }
+        81.25% { transform: translate(500px, 328.59px) rotate(11.55deg); }
+        83.3333% { transform: translate(500px, 329px) rotate(11.709deg); }
+        85.4167% { transform: translate(500px, 329.48px) rotate(12.225deg); }
+        87.5% { transform: translate(500px, 330px) rotate(13.088deg); }
+        89.5833% { transform: translate(500px, 330.52px) rotate(14.283deg); }
+        91.6667% { transform: translate(500px, 331px) rotate(15.789deg); }
+        93.75% { transform: translate(500px, 331.41px) rotate(17.582deg); }
+        95.8333% { transform: translate(500px, 331.73px) rotate(19.636deg); }
+        97.9167% { transform: translate(500px, 331.93px) rotate(21.92deg); }
+        100% { transform: translate(500px, 332px) rotate(24.402deg); }
+      }
+
+      @keyframes shin-near {
+        0% { transform: translate(601.99px, 378.27px) rotate(93.885deg); }
+        2.0833% { transform: translate(599.75px, 382.85px) rotate(92.945deg); }
+        4.1667% { transform: translate(597.19px, 387.4px) rotate(92.143deg); }
+        6.25% { transform: translate(594.32px, 391.82px) rotate(91.484deg); }
+        8.3333% { transform: translate(591.2px, 396.02px) rotate(90.981deg); }
+        10.4167% { transform: translate(587.9px, 399.92px) rotate(90.652deg); }
+        12.5% { transform: translate(584.54px, 403.46px) rotate(90.528deg); }
+        14.5833% { transform: translate(581.25px, 406.57px) rotate(90.649deg); }
+        16.6667% { transform: translate(578.18px, 409.2px) rotate(91.06deg); }
+        18.75% { transform: translate(575.49px, 411.32px) rotate(91.805deg); }
+        20.8333% { transform: translate(573.33px, 412.93px) rotate(92.92deg); }
+        22.9167% { transform: translate(571.78px, 414.04px) rotate(94.414deg); }
+        25% { transform: translate(570.89px, 414.71px) rotate(96.273deg); }
+        27.0833% { transform: translate(570.65px, 414.97px) rotate(98.454deg); }
+        29.1667% { transform: translate(570.98px, 414.9px) rotate(100.895deg); }
+        31.25% { transform: translate(571.82px, 414.53px) rotate(103.523deg); }
+        33.3333% { transform: translate(573.05px, 413.9px) rotate(106.265deg); }
+        35.4167% { transform: translate(574.6px, 413.02px) rotate(109.05deg); }
+        37.5% { transform: translate(576.39px, 411.9px) rotate(111.813deg); }
+        39.5833% { transform: translate(578.36px, 410.54px) rotate(114.496deg); }
+        41.6667% { transform: translate(580.47px, 408.9px) rotate(117.042deg); }
+        43.75% { transform: translate(582.67px, 406.98px) rotate(119.402deg); }
+        45.8333% { transform: translate(584.94px, 404.74px) rotate(121.531deg); }
+        47.9167% { transform: translate(587.24px, 402.17px) rotate(123.385deg); }
+        50% { transform: translate(589.56px, 399.25px) rotate(124.927deg); }
+        52.0833% { transform: translate(591.87px, 395.99px) rotate(126.124deg); }
+        54.1667% { transform: translate(594.16px, 392.38px) rotate(126.95deg); }
+        56.25% { transform: translate(596.38px, 388.46px) rotate(127.383deg); }
+        58.3333% { transform: translate(598.52px, 384.28px) rotate(127.414deg); }
+        60.4167% { transform: translate(600.53px, 379.9px) rotate(127.044deg); }
+        62.5% { transform: translate(602.37px, 375.42px) rotate(126.284deg); }
+        64.5833% { transform: translate(604.03px, 370.97px) rotate(125.159deg); }
+        66.6667% { transform: translate(605.48px, 366.66px) rotate(123.705deg); }
+        68.75% { transform: translate(606.7px, 362.64px) rotate(121.968deg); }
+        70.8333% { transform: translate(607.69px, 359.04px) rotate(120.004deg); }
+        72.9167% { transform: translate(608.46px, 355.99px) rotate(117.87deg); }
+        75% { transform: translate(609.03px, 353.61px) rotate(115.626deg); }
+        77.0833% { transform: translate(609.42px, 351.95px) rotate(113.327deg); }
+        79.1667% { transform: translate(609.65px, 351.08px) rotate(111.024deg); }
+        81.25% { transform: translate(609.73px, 351.01px) rotate(108.763deg); }
+        83.3333% { transform: translate(609.67px, 351.73px) rotate(106.579deg); }
+        85.4167% { transform: translate(609.46px, 353.2px) rotate(104.5deg); }
+        87.5% { transform: translate(609.09px, 355.36px) rotate(102.547deg); }
+        89.5833% { transform: translate(608.54px, 358.15px) rotate(100.734deg); }
+        91.6667% { transform: translate(607.77px, 361.47px) rotate(99.068deg); }
+        93.75% { transform: translate(606.77px, 365.25px) rotate(97.552deg); }
+        95.8333% { transform: translate(605.49px, 369.37px) rotate(96.185deg); }
+        97.9167% { transform: translate(603.9px, 373.74px) rotate(94.964deg); }
+        100% { transform: translate(601.99px, 378.27px) rotate(93.885deg); }
+      }
+
+      @keyframes pedal-near {
+        0% { transform: translate(594px, 516px); }
+        2.0833% { transform: translate(593.69px, 520.7px); }
+        4.1667% { transform: translate(592.77px, 525.32px); }
+        6.25% { transform: translate(591.26px, 529.78px); }
+        8.3333% { transform: translate(589.18px, 534px); }
+        10.4167% { transform: translate(586.56px, 537.92px); }
+        12.5% { transform: translate(583.46px, 541.46px); }
+        14.5833% { transform: translate(579.92px, 544.56px); }
+        16.6667% { transform: translate(576px, 547.18px); }
+        18.75% { transform: translate(571.78px, 549.26px); }
+        20.8333% { transform: translate(567.32px, 550.77px); }
+        22.9167% { transform: translate(562.7px, 551.69px); }
+        25% { transform: translate(558px, 552px); }
+        27.0833% { transform: translate(553.3px, 551.69px); }
+        29.1667% { transform: translate(548.68px, 550.77px); }
+        31.25% { transform: translate(544.22px, 549.26px); }
+        33.3333% { transform: translate(540px, 547.18px); }
+        35.4167% { transform: translate(536.08px, 544.56px); }
+        37.5% { transform: translate(532.54px, 541.46px); }
+        39.5833% { transform: translate(529.44px, 537.92px); }
+        41.6667% { transform: translate(526.82px, 534px); }
+        43.75% { transform: translate(524.74px, 529.78px); }
+        45.8333% { transform: translate(523.23px, 525.32px); }
+        47.9167% { transform: translate(522.31px, 520.7px); }
+        50% { transform: translate(522px, 516px); }
+        52.0833% { transform: translate(522.31px, 511.3px); }
+        54.1667% { transform: translate(523.23px, 506.68px); }
+        56.25% { transform: translate(524.74px, 502.22px); }
+        58.3333% { transform: translate(526.82px, 498px); }
+        60.4167% { transform: translate(529.44px, 494.08px); }
+        62.5% { transform: translate(532.54px, 490.54px); }
+        64.5833% { transform: translate(536.08px, 487.44px); }
+        66.6667% { transform: translate(540px, 484.82px); }
+        68.75% { transform: translate(544.22px, 482.74px); }
+        70.8333% { transform: translate(548.68px, 481.23px); }
+        72.9167% { transform: translate(553.3px, 480.31px); }
+        75% { transform: translate(558px, 480px); }
+        77.0833% { transform: translate(562.7px, 480.31px); }
+        79.1667% { transform: translate(567.32px, 481.23px); }
+        81.25% { transform: translate(571.78px, 482.74px); }
+        83.3333% { transform: translate(576px, 484.82px); }
+        85.4167% { transform: translate(579.92px, 487.44px); }
+        87.5% { transform: translate(583.46px, 490.54px); }
+        89.5833% { transform: translate(586.56px, 494.08px); }
+        91.6667% { transform: translate(589.18px, 498px); }
+        93.75% { transform: translate(591.26px, 502.22px); }
+        95.8333% { transform: translate(592.77px, 506.68px); }
+        97.9167% { transform: translate(593.69px, 511.3px); }
+        100% { transform: translate(594px, 516px); }
+      }
+
+      @keyframes thigh-far {
+        0% { transform: translate(518px, 329px) rotate(43.771deg); }
+        2.0833% { transform: translate(518px, 328.93px) rotate(41.888deg); }
+        4.1667% { transform: translate(518px, 328.73px) rotate(39.905deg); }
+        6.25% { transform: translate(518px, 328.41px) rotate(37.828deg); }
+        8.3333% { transform: translate(518px, 328px) rotate(35.669deg); }
+        10.4167% { transform: translate(518px, 327.52px) rotate(33.446deg); }
+        12.5% { transform: translate(518px, 327px) rotate(31.185deg); }
+        14.5833% { transform: translate(518px, 326.48px) rotate(28.923deg); }
+        16.6667% { transform: translate(518px, 326px) rotate(26.703deg); }
+        18.75% { transform: translate(518px, 325.59px) rotate(24.575deg); }
+        20.8333% { transform: translate(518px, 325.27px) rotate(22.594deg); }
+        22.9167% { transform: translate(518px, 325.07px) rotate(20.814deg); }
+        25% { transform: translate(518px, 325px) rotate(19.286deg); }
+        27.0833% { transform: translate(518px, 325.07px) rotate(18.054deg); }
+        29.1667% { transform: translate(518px, 325.27px) rotate(17.152deg); }
+        31.25% { transform: translate(518px, 325.59px) rotate(16.605deg); }
+        33.3333% { transform: translate(518px, 326px) rotate(16.428deg); }
+        35.4167% { transform: translate(518px, 326.48px) rotate(16.624deg); }
+        37.5% { transform: translate(518px, 327px) rotate(17.189deg); }
+        39.5833% { transform: translate(518px, 327.52px) rotate(18.111deg); }
+        41.6667% { transform: translate(518px, 328px) rotate(19.372deg); }
+        43.75% { transform: translate(518px, 328.41px) rotate(20.95deg); }
+        45.8333% { transform: translate(518px, 328.73px) rotate(22.818deg); }
+        47.9167% { transform: translate(518px, 328.93px) rotate(24.946deg); }
+        50% { transform: translate(518px, 329px) rotate(27.3deg); }
+        52.0833% { transform: translate(518px, 328.93px) rotate(29.843deg); }
+        54.1667% { transform: translate(518px, 328.73px) rotate(32.534deg); }
+        56.25% { transform: translate(518px, 328.41px) rotate(35.326deg); }
+        58.3333% { transform: translate(518px, 328px) rotate(38.168deg); }
+        60.4167% { transform: translate(518px, 327.52px) rotate(41.003deg); }
+        62.5% { transform: translate(518px, 327px) rotate(43.764deg); }
+        64.5833% { transform: translate(518px, 326.48px) rotate(46.381deg); }
+        66.6667% { transform: translate(518px, 326px) rotate(48.777deg); }
+        68.75% { transform: translate(518px, 325.59px) rotate(50.877deg); }
+        70.8333% { transform: translate(518px, 325.27px) rotate(52.616deg); }
+        72.9167% { transform: translate(518px, 325.07px) rotate(53.946deg); }
+        75% { transform: translate(518px, 325px) rotate(54.844deg); }
+        77.0833% { transform: translate(518px, 325.07px) rotate(55.318deg); }
+        79.1667% { transform: translate(518px, 325.27px) rotate(55.399deg); }
+        81.25% { transform: translate(518px, 325.59px) rotate(55.133deg); }
+        83.3333% { transform: translate(518px, 326px) rotate(54.571deg); }
+        85.4167% { transform: translate(518px, 326.48px) rotate(53.763deg); }
+        87.5% { transform: translate(518px, 327px) rotate(52.751deg); }
+        89.5833% { transform: translate(518px, 327.52px) rotate(51.569deg); }
+        91.6667% { transform: translate(518px, 328px) rotate(50.243deg); }
+        93.75% { transform: translate(518px, 328.41px) rotate(48.792deg); }
+        95.8333% { transform: translate(518px, 328.73px) rotate(47.225deg); }
+        97.9167% { transform: translate(518px, 328.93px) rotate(45.551deg); }
+        100% { transform: translate(518px, 329px) rotate(43.771deg); }
+      }
+
+      @keyframes shin-far {
+        0% { transform: translate(598.88px, 406.48px) rotate(130.654deg); }
+        2.0833% { transform: translate(601.38px, 403.71px) rotate(132.074deg); }
+        4.1667% { transform: translate(603.92px, 400.58px) rotate(133.142deg); }
+        6.25% { transform: translate(606.46px, 397.1px) rotate(133.834deg); }
+        8.3333% { transform: translate(608.99px, 393.31px) rotate(134.132deg); }
+        10.4167% { transform: translate(611.45px, 389.25px) rotate(134.03deg); }
+        12.5% { transform: translate(613.82px, 384.99px) rotate(133.531deg); }
+        14.5833% { transform: translate(616.03px, 380.65px) rotate(132.649deg); }
+        16.6667% { transform: translate(618.06px, 376.33px) rotate(131.413deg); }
+        18.75% { transform: translate(619.85px, 372.16px) rotate(129.862deg); }
+        20.8333% { transform: translate(621.4px, 368.3px) rotate(128.045deg); }
+        22.9167% { transform: translate(622.69px, 364.87px) rotate(126.018deg); }
+        25% { transform: translate(623.71px, 361.99px) rotate(123.842deg); }
+        27.0833% { transform: translate(624.49px, 359.78px) rotate(121.575deg); }
+        29.1667% { transform: translate(625.02px, 358.3px) rotate(119.275deg); }
+        31.25% { transform: translate(625.33px, 357.59px) rotate(116.99deg); }
+        33.3333% { transform: translate(625.43px, 357.67px) rotate(114.764deg); }
+        35.4167% { transform: translate(625.32px, 358.52px) rotate(112.63deg); }
+        37.5% { transform: translate(625px, 360.1px) rotate(110.613deg); }
+        39.5833% { transform: translate(624.45px, 362.33px) rotate(108.73deg); }
+        41.6667% { transform: translate(623.66px, 365.15px) rotate(106.991deg); }
+        43.75% { transform: translate(622.6px, 368.46px) rotate(105.4deg); }
+        45.8333% { transform: translate(621.23px, 372.17px) rotate(103.957deg); }
+        47.9167% { transform: translate(619.55px, 376.17px) rotate(102.659deg); }
+        50% { transform: translate(617.53px, 380.37px) rotate(101.5deg); }
+        52.0833% { transform: translate(615.15px, 384.67px) rotate(100.476deg); }
+        54.1667% { transform: translate(612.42px, 388.97px) rotate(99.586deg); }
+        56.25% { transform: translate(609.38px, 393.18px) rotate(98.832deg); }
+        58.3333% { transform: translate(606.05px, 397.21px) rotate(98.223deg); }
+        60.4167% { transform: translate(602.52px, 401px) rotate(97.775deg); }
+        62.5% { transform: translate(598.89px, 404.47px) rotate(97.514deg); }
+        64.5833% { transform: translate(595.26px, 407.56px) rotate(97.474deg); }
+        66.6667% { transform: translate(591.81px, 410.24px) rotate(97.699deg); }
+        68.75% { transform: translate(588.67px, 412.48px) rotate(98.231deg); }
+        70.8333% { transform: translate(586px, 414.26px) rotate(99.11deg); }
+        72.9167% { transform: translate(583.92px, 415.62px) rotate(100.359deg); }
+        75% { transform: translate(582.49px, 416.57px) rotate(101.979deg); }
+        77.0833% { transform: translate(581.73px, 417.17px) rotate(103.941deg); }
+        79.1667% { transform: translate(581.6px, 417.46px) rotate(106.199deg); }
+        81.25% { transform: translate(582.03px, 417.48px) rotate(108.686deg); }
+        83.3333% { transform: translate(582.93px, 417.26px) rotate(111.332deg); }
+        85.4167% { transform: translate(584.21px, 416.82px) rotate(114.067deg); }
+        87.5% { transform: translate(585.79px, 416.15px) rotate(116.824deg); }
+        89.5833% { transform: translate(587.62px, 415.25px) rotate(119.54deg); }
+        91.6667% { transform: translate(589.63px, 414.1px) rotate(122.157deg); }
+        93.75% { transform: translate(591.79px, 412.67px) rotate(124.623deg); }
+        95.8333% { transform: translate(594.06px, 410.94px) rotate(126.891deg); }
+        97.9167% { transform: translate(596.43px, 408.89px) rotate(128.915deg); }
+        100% { transform: translate(598.88px, 406.48px) rotate(130.654deg); }
+      }
+
+      @keyframes pedal-far {
+        0% { transform: translate(522px, 516px); }
+        2.0833% { transform: translate(522.31px, 511.3px); }
+        4.1667% { transform: translate(523.23px, 506.68px); }
+        6.25% { transform: translate(524.74px, 502.22px); }
+        8.3333% { transform: translate(526.82px, 498px); }
+        10.4167% { transform: translate(529.44px, 494.08px); }
+        12.5% { transform: translate(532.54px, 490.54px); }
+        14.5833% { transform: translate(536.08px, 487.44px); }
+        16.6667% { transform: translate(540px, 484.82px); }
+        18.75% { transform: translate(544.22px, 482.74px); }
+        20.8333% { transform: translate(548.68px, 481.23px); }
+        22.9167% { transform: translate(553.3px, 480.31px); }
+        25% { transform: translate(558px, 480px); }
+        27.0833% { transform: translate(562.7px, 480.31px); }
+        29.1667% { transform: translate(567.32px, 481.23px); }
+        31.25% { transform: translate(571.78px, 482.74px); }
+        33.3333% { transform: translate(576px, 484.82px); }
+        35.4167% { transform: translate(579.92px, 487.44px); }
+        37.5% { transform: translate(583.46px, 490.54px); }
+        39.5833% { transform: translate(586.56px, 494.08px); }
+        41.6667% { transform: translate(589.18px, 498px); }
+        43.75% { transform: translate(591.26px, 502.22px); }
+        45.8333% { transform: translate(592.77px, 506.68px); }
+        47.9167% { transform: translate(593.69px, 511.3px); }
+        50% { transform: translate(594px, 516px); }
+        52.0833% { transform: translate(593.69px, 520.7px); }
+        54.1667% { transform: translate(592.77px, 525.32px); }
+        56.25% { transform: translate(591.26px, 529.78px); }
+        58.3333% { transform: translate(589.18px, 534px); }
+        60.4167% { transform: translate(586.56px, 537.92px); }
+        62.5% { transform: translate(583.46px, 541.46px); }
+        64.5833% { transform: translate(579.92px, 544.56px); }
+        66.6667% { transform: translate(576px, 547.18px); }
+        68.75% { transform: translate(571.78px, 549.26px); }
+        70.8333% { transform: translate(567.32px, 550.77px); }
+        72.9167% { transform: translate(562.7px, 551.69px); }
+        75% { transform: translate(558px, 552px); }
+        77.0833% { transform: translate(553.3px, 551.69px); }
+        79.1667% { transform: translate(548.68px, 550.77px); }
+        81.25% { transform: translate(544.22px, 549.26px); }
+        83.3333% { transform: translate(540px, 547.18px); }
+        85.4167% { transform: translate(536.08px, 544.56px); }
+        87.5% { transform: translate(532.54px, 541.46px); }
+        89.5833% { transform: translate(529.44px, 537.92px); }
+        91.6667% { transform: translate(526.82px, 534px); }
+        93.75% { transform: translate(524.74px, 529.78px); }
+        95.8333% { transform: translate(523.23px, 525.32px); }
+        97.9167% { transform: translate(522.31px, 520.7px); }
+        100% { transform: translate(522px, 516px); }
+      }
+
+      @keyframes head-nod {
+        0% { transform: translate(584px, 202px) rotate(-1.65deg); }
+        2.0833% { transform: translate(584px, 201.93px) rotate(-1.194deg); }
+        4.1667% { transform: translate(584px, 201.73px) rotate(-0.66deg); }
+        6.25% { transform: translate(584px, 201.41px) rotate(-0.083deg); }
+        8.3333% { transform: translate(584px, 201px) rotate(0.503deg); }
+        10.4167% { transform: translate(584px, 200.52px) rotate(1.06deg); }
+        12.5% { transform: translate(584px, 200px) rotate(1.553deg); }
+        14.5833% { transform: translate(584px, 199.48px) rotate(1.953deg); }
+        16.6667% { transform: translate(584px, 199px) rotate(2.234deg); }
+        18.75% { transform: translate(584px, 198.59px) rotate(2.381deg); }
+        20.8333% { transform: translate(584px, 198.27px) rotate(2.384deg); }
+        22.9167% { transform: translate(584px, 198.07px) rotate(2.247deg); }
+        25% { transform: translate(584px, 198px) rotate(1.98deg); }
+        27.0833% { transform: translate(584px, 198.07px) rotate(1.603deg); }
+        29.1667% { transform: translate(584px, 198.27px) rotate(1.141deg); }
+        31.25% { transform: translate(584px, 198.59px) rotate(0.627deg); }
+        33.3333% { transform: translate(584px, 199px) rotate(0.096deg); }
+        35.4167% { transform: translate(584px, 199.48px) rotate(-0.417deg); }
+        37.5% { transform: translate(584px, 200px) rotate(-0.878deg); }
+        39.5833% { transform: translate(584px, 200.52px) rotate(-1.256deg); }
+        41.6667% { transform: translate(584px, 201px) rotate(-1.528deg); }
+        43.75% { transform: translate(584px, 201.41px) rotate(-1.677deg); }
+        45.8333% { transform: translate(584px, 201.73px) rotate(-1.695deg); }
+        47.9167% { transform: translate(584px, 201.93px) rotate(-1.584deg); }
+        50% { transform: translate(584px, 202px) rotate(-1.355deg); }
+        52.0833% { transform: translate(584px, 201.93px) rotate(-1.026deg); }
+        54.1667% { transform: translate(584px, 201.73px) rotate(-0.622deg); }
+        56.25% { transform: translate(584px, 201.41px) rotate(-0.175deg); }
+        58.3333% { transform: translate(584px, 201px) rotate(0.281deg); }
+        60.4167% { transform: translate(584px, 200.52px) rotate(0.713deg); }
+        62.5% { transform: translate(584px, 200px) rotate(1.087deg); }
+        64.5833% { transform: translate(584px, 199.48px) rotate(1.375deg); }
+        66.6667% { transform: translate(584px, 199px) rotate(1.555deg); }
+        68.75% { transform: translate(584px, 198.59px) rotate(1.611deg); }
+        70.8333% { transform: translate(584px, 198.27px) rotate(1.538deg); }
+        72.9167% { transform: translate(584px, 198.07px) rotate(1.339deg); }
+        75% { transform: translate(584px, 198px) rotate(1.025deg); }
+        77.0833% { transform: translate(584px, 198.07px) rotate(0.617deg); }
+        79.1667% { transform: translate(584px, 198.27px) rotate(0.142deg); }
+        81.25% { transform: translate(584px, 198.59px) rotate(-0.369deg); }
+        83.3333% { transform: translate(584px, 199px) rotate(-0.879deg); }
+        85.4167% { transform: translate(584px, 199.48px) rotate(-1.355deg); }
+        87.5% { transform: translate(584px, 200px) rotate(-1.762deg); }
+        89.5833% { transform: translate(584px, 200.52px) rotate(-2.072deg); }
+        91.6667% { transform: translate(584px, 201px) rotate(-2.261deg); }
+        93.75% { transform: translate(584px, 201.41px) rotate(-2.315deg); }
+        95.8333% { transform: translate(584px, 201.73px) rotate(-2.228deg); }
+        97.9167% { transform: translate(584px, 201.93px) rotate(-2.002deg); }
+        100% { transform: translate(584px, 202px) rotate(-1.65deg); }
+      }
+
+      @keyframes wing-near {
+        0% { transform: translate(534px, 250px) rotate(-0.977deg); }
+        2.0833% { transform: translate(534px, 249.93px) rotate(-0.592deg); }
+        4.1667% { transform: translate(534px, 249.73px) rotate(-0.167deg); }
+        6.25% { transform: translate(534px, 249.41px) rotate(0.27deg); }
+        8.3333% { transform: translate(534px, 249px) rotate(0.692deg); }
+        10.4167% { transform: translate(534px, 248.52px) rotate(1.072deg); }
+        12.5% { transform: translate(534px, 248px) rotate(1.388deg); }
+        14.5833% { transform: translate(534px, 247.48px) rotate(1.618deg); }
+        16.6667% { transform: translate(534px, 247px) rotate(1.75deg); }
+        18.75% { transform: translate(534px, 246.59px) rotate(1.777deg); }
+        20.8333% { transform: translate(534px, 246.27px) rotate(1.697deg); }
+        22.9167% { transform: translate(534px, 246.07px) rotate(1.517deg); }
+        25% { transform: translate(534px, 246px) rotate(1.251deg); }
+        27.0833% { transform: translate(534px, 246.07px) rotate(0.917deg); }
+        29.1667% { transform: translate(534px, 246.27px) rotate(0.538deg); }
+        31.25% { transform: translate(534px, 246.59px) rotate(0.141deg); }
+        33.3333% { transform: translate(534px, 247px) rotate(-0.248deg); }
+        35.4167% { transform: translate(534px, 247.48px) rotate(-0.604deg); }
+        37.5% { transform: translate(534px, 248px) rotate(-0.902deg); }
+        39.5833% { transform: translate(534px, 248.52px) rotate(-1.124deg); }
+        41.6667% { transform: translate(534px, 249px) rotate(-1.256deg); }
+        43.75% { transform: translate(534px, 249.41px) rotate(-1.291deg); }
+        45.8333% { transform: translate(534px, 249.73px) rotate(-1.227deg); }
+        47.9167% { transform: translate(534px, 249.93px) rotate(-1.072deg); }
+        50% { transform: translate(534px, 250px) rotate(-0.838deg); }
+        52.0833% { transform: translate(534px, 249.93px) rotate(-0.544deg); }
+        54.1667% { transform: translate(534px, 249.73px) rotate(-0.211deg); }
+        56.25% { transform: translate(534px, 249.41px) rotate(0.135deg); }
+        58.3333% { transform: translate(534px, 249px) rotate(0.469deg); }
+        60.4167% { transform: translate(534px, 248.52px) rotate(0.765deg); }
+        62.5% { transform: translate(534px, 248px) rotate(1.001deg); }
+        64.5833% { transform: translate(534px, 247.48px) rotate(1.159deg); }
+        66.6667% { transform: translate(534px, 247px) rotate(1.226deg); }
+        68.75% { transform: translate(534px, 246.59px) rotate(1.196deg); }
+        70.8333% { transform: translate(534px, 246.27px) rotate(1.07deg); }
+        72.9167% { transform: translate(534px, 246.07px) rotate(0.855deg); }
+        75% { transform: translate(534px, 246px) rotate(0.565deg); }
+        77.0833% { transform: translate(534px, 246.07px) rotate(0.219deg); }
+        79.1667% { transform: translate(534px, 246.27px) rotate(-0.16deg); }
+        81.25% { transform: translate(534px, 246.59px) rotate(-0.546deg); }
+        83.3333% { transform: translate(534px, 247px) rotate(-0.912deg); }
+        85.4167% { transform: translate(534px, 247.48px) rotate(-1.233deg); }
+        87.5% { transform: translate(534px, 248px) rotate(-1.486deg); }
+        89.5833% { transform: translate(534px, 248.52px) rotate(-1.652deg); }
+        91.6667% { transform: translate(534px, 249px) rotate(-1.72deg); }
+        93.75% { transform: translate(534px, 249.41px) rotate(-1.682deg); }
+        95.8333% { transform: translate(534px, 249.73px) rotate(-1.539deg); }
+        97.9167% { transform: translate(534px, 249.93px) rotate(-1.3deg); }
+        100% { transform: translate(534px, 250px) rotate(-0.977deg); }
+      }
+
+      @keyframes wing-far {
+        0% { transform: translate(560px, 240px) rotate(-0.478deg) scale(0.95); }
+        2.0833% { transform: translate(560px, 239.93px) rotate(-0.173deg) scale(0.95); }
+        4.1667% { transform: translate(560px, 239.73px) rotate(0.146deg) scale(0.95); }
+        6.25% { transform: translate(560px, 239.41px) rotate(0.458deg) scale(0.95); }
+        8.3333% { transform: translate(560px, 239px) rotate(0.744deg) scale(0.95); }
+        10.4167% { transform: translate(560px, 238.52px) rotate(0.985deg) scale(0.95); }
+        12.5% { transform: translate(560px, 238px) rotate(1.167deg) scale(0.95); }
+        14.5833% { transform: translate(560px, 237.48px) rotate(1.279deg) scale(0.95); }
+        16.6667% { transform: translate(560px, 237px) rotate(1.314deg) scale(0.95); }
+        18.75% { transform: translate(560px, 236.59px) rotate(1.27deg) scale(0.95); }
+        20.8333% { transform: translate(560px, 236.27px) rotate(1.151deg) scale(0.95); }
+        22.9167% { transform: translate(560px, 236.07px) rotate(0.966deg) scale(0.95); }
+        25% { transform: translate(560px, 236px) rotate(0.728deg) scale(0.95); }
+        27.0833% { transform: translate(560px, 236.07px) rotate(0.454deg) scale(0.95); }
+        29.1667% { transform: translate(560px, 236.27px) rotate(0.161deg) scale(0.95); }
+        31.25% { transform: translate(560px, 236.59px) rotate(-0.131deg) scale(0.95); }
+        33.3333% { transform: translate(560px, 237px) rotate(-0.402deg) scale(0.95); }
+        35.4167% { transform: translate(560px, 237.48px) rotate(-0.635deg) scale(0.95); }
+        37.5% { transform: translate(560px, 238px) rotate(-0.814deg) scale(0.95); }
+        39.5833% { transform: translate(560px, 238.52px) rotate(-0.928deg) scale(0.95); }
+        41.6667% { transform: translate(560px, 239px) rotate(-0.972deg) scale(0.95); }
+        43.75% { transform: translate(560px, 239.41px) rotate(-0.943deg) scale(0.95); }
+        45.8333% { transform: translate(560px, 239.73px) rotate(-0.845deg) scale(0.95); }
+        47.9167% { transform: translate(560px, 239.93px) rotate(-0.686deg) scale(0.95); }
+        50% { transform: translate(560px, 240px) rotate(-0.478deg) scale(0.95); }
+        52.0833% { transform: translate(560px, 239.93px) rotate(-0.238deg) scale(0.95); }
+        54.1667% { transform: translate(560px, 239.73px) rotate(0.016deg) scale(0.95); }
+        56.25% { transform: translate(560px, 239.41px) rotate(0.266deg) scale(0.95); }
+        58.3333% { transform: translate(560px, 239px) rotate(0.494deg) scale(0.95); }
+        60.4167% { transform: translate(560px, 238.52px) rotate(0.681deg) scale(0.95); }
+        62.5% { transform: translate(560px, 238px) rotate(0.814deg) scale(0.95); }
+        64.5833% { transform: translate(560px, 237.48px) rotate(0.882deg) scale(0.95); }
+        66.6667% { transform: translate(560px, 237px) rotate(0.881deg) scale(0.95); }
+        68.75% { transform: translate(560px, 236.59px) rotate(0.808deg) scale(0.95); }
+        70.8333% { transform: translate(560px, 236.27px) rotate(0.668deg) scale(0.95); }
+        72.9167% { transform: translate(560px, 236.07px) rotate(0.471deg) scale(0.95); }
+        75% { transform: translate(560px, 236px) rotate(0.228deg) scale(0.95); }
+        77.0833% { transform: translate(560px, 236.07px) rotate(-0.042deg) scale(0.95); }
+        79.1667% { transform: translate(560px, 236.27px) rotate(-0.322deg) scale(0.95); }
+        81.25% { transform: translate(560px, 236.59px) rotate(-0.593deg) scale(0.95); }
+        83.3333% { transform: translate(560px, 237px) rotate(-0.835deg) scale(0.95); }
+        85.4167% { transform: translate(560px, 237.48px) rotate(-1.031deg) scale(0.95); }
+        87.5% { transform: translate(560px, 238px) rotate(-1.167deg) scale(0.95); }
+        89.5833% { transform: translate(560px, 238.52px) rotate(-1.233deg) scale(0.95); }
+        91.6667% { transform: translate(560px, 239px) rotate(-1.222deg) scale(0.95); }
+        93.75% { transform: translate(560px, 239.41px) rotate(-1.134deg) scale(0.95); }
+        95.8333% { transform: translate(560px, 239.73px) rotate(-0.974deg) scale(0.95); }
+        97.9167% { transform: translate(560px, 239.93px) rotate(-0.751deg) scale(0.95); }
+        100% { transform: translate(560px, 240px) rotate(-0.478deg) scale(0.95); }
+      }
+
+      @keyframes scarf-a {
+        0% { transform: translate(550px, 208px) rotate(-0.165deg); }
+        2.0833% { transform: translate(550px, 207.93px) rotate(1.783deg); }
+        4.1667% { transform: translate(550px, 207.73px) rotate(3.35deg); }
+        6.25% { transform: translate(550px, 207.41px) rotate(4.442deg); }
+        8.3333% { transform: translate(550px, 207px) rotate(4.998deg); }
+        10.4167% { transform: translate(550px, 206.52px) rotate(4.992deg); }
+        12.5% { transform: translate(550px, 206px) rotate(4.435deg); }
+        14.5833% { transform: translate(550px, 205.48px) rotate(3.375deg); }
+        16.6667% { transform: translate(550px, 205px) rotate(1.894deg); }
+        18.75% { transform: translate(550px, 204.59px) rotate(0.1deg); }
+        20.8333% { transform: translate(550px, 204.27px) rotate(-1.879deg); }
+        22.9167% { transform: translate(550px, 204.07px) rotate(-3.905deg); }
+        25% { transform: translate(550px, 204px) rotate(-5.835deg); }
+        27.0833% { transform: translate(550px, 204.07px) rotate(-7.539deg); }
+        29.1667% { transform: translate(550px, 204.27px) rotate(-8.9deg); }
+        31.25% { transform: translate(550px, 204.59px) rotate(-9.829deg); }
+        33.3333% { transform: translate(550px, 205px) rotate(-10.266deg); }
+        35.4167% { transform: translate(550px, 205.48px) rotate(-10.187deg); }
+        37.5% { transform: translate(550px, 206px) rotate(-9.606deg); }
+        39.5833% { transform: translate(550px, 206.52px) rotate(-8.571deg); }
+        41.6667% { transform: translate(550px, 207px) rotate(-7.162deg); }
+        43.75% { transform: translate(550px, 207.41px) rotate(-5.487deg); }
+        45.8333% { transform: translate(550px, 207.73px) rotate(-3.671deg); }
+        47.9167% { transform: translate(550px, 207.93px) rotate(-1.851deg); }
+        50% { transform: translate(550px, 208px) rotate(-0.165deg); }
+        52.0833% { transform: translate(550px, 207.93px) rotate(1.261deg); }
+        54.1667% { transform: translate(550px, 207.73px) rotate(2.314deg); }
+        56.25% { transform: translate(550px, 207.41px) rotate(2.911deg); }
+        58.3333% { transform: translate(550px, 207px) rotate(2.998deg); }
+        60.4167% { transform: translate(550px, 206.52px) rotate(2.557deg); }
+        62.5% { transform: translate(550px, 206px) rotate(1.606deg); }
+        64.5833% { transform: translate(550px, 205.48px) rotate(0.202deg); }
+        66.6667% { transform: translate(550px, 205px) rotate(-1.57deg); }
+        68.75% { transform: translate(550px, 204.59px) rotate(-3.595deg); }
+        70.8333% { transform: translate(550px, 204.27px) rotate(-5.743deg); }
+        72.9167% { transform: translate(550px, 204.07px) rotate(-7.871deg); }
+        75% { transform: translate(550px, 204px) rotate(-9.835deg); }
+        77.0833% { transform: translate(550px, 204.07px) rotate(-11.505deg); }
+        79.1667% { transform: translate(550px, 204.27px) rotate(-12.764deg); }
+        81.25% { transform: translate(550px, 204.59px) rotate(-13.524deg); }
+        83.3333% { transform: translate(550px, 205px) rotate(-13.73deg); }
+        85.4167% { transform: translate(550px, 205.48px) rotate(-13.361deg); }
+        87.5% { transform: translate(550px, 206px) rotate(-12.435deg); }
+        89.5833% { transform: translate(550px, 206.52px) rotate(-11.006deg); }
+        91.6667% { transform: translate(550px, 207px) rotate(-9.162deg); }
+        93.75% { transform: translate(550px, 207.41px) rotate(-7.018deg); }
+        95.8333% { transform: translate(550px, 207.73px) rotate(-4.706deg); }
+        97.9167% { transform: translate(550px, 207.93px) rotate(-2.373deg); }
+        100% { transform: translate(550px, 208px) rotate(-0.165deg); }
+      }
+
+      @keyframes scarf-b {
+        0% { transform: translate(550px, 208px) rotate(13.362deg); }
+        2.0833% { transform: translate(550px, 207.93px) rotate(14.212deg); }
+        4.1667% { transform: translate(550px, 207.73px) rotate(14.431deg); }
+        6.25% { transform: translate(550px, 207.41px) rotate(14.018deg); }
+        8.3333% { transform: translate(550px, 207px) rotate(13.013deg); }
+        10.4167% { transform: translate(550px, 206.52px) rotate(11.495deg); }
+        12.5% { transform: translate(550px, 206px) rotate(9.578deg); }
+        14.5833% { transform: translate(550px, 205.48px) rotate(7.399deg); }
+        16.6667% { transform: translate(550px, 205px) rotate(5.111deg); }
+        18.75% { transform: translate(550px, 204.59px) rotate(2.875deg); }
+        20.8333% { transform: translate(550px, 204.27px) rotate(0.842deg); }
+        22.9167% { transform: translate(550px, 204.07px) rotate(-0.848deg); }
+        25% { transform: translate(550px, 204px) rotate(-2.086deg); }
+        27.0833% { transform: translate(550px, 204.07px) rotate(-2.791deg); }
+        29.1667% { transform: translate(550px, 204.27px) rotate(-2.923deg); }
+        31.25% { transform: translate(550px, 204.59px) rotate(-2.483deg); }
+        33.3333% { transform: translate(550px, 205px) rotate(-1.511deg); }
+        35.4167% { transform: translate(550px, 205.48px) rotate(-0.087deg); }
+        37.5% { transform: translate(550px, 206px) rotate(1.679deg); }
+        39.5833% { transform: translate(550px, 206.52px) rotate(3.65deg); }
+        41.6667% { transform: translate(550px, 207px) rotate(5.678deg); }
+        43.75% { transform: translate(550px, 207.41px) rotate(7.607deg); }
+        45.8333% { transform: translate(550px, 207.73px) rotate(9.29deg); }
+        47.9167% { transform: translate(550px, 207.93px) rotate(10.594deg); }
+        50% { transform: translate(550px, 208px) rotate(11.415deg); }
+        52.0833% { transform: translate(550px, 207.93px) rotate(11.681deg); }
+        54.1667% { transform: translate(550px, 207.73px) rotate(11.359deg); }
+        56.25% { transform: translate(550px, 207.41px) rotate(10.457deg); }
+        58.3333% { transform: translate(550px, 207px) rotate(9.024deg); }
+        60.4167% { transform: translate(550px, 206.52px) rotate(7.147deg); }
+        62.5% { transform: translate(550px, 206px) rotate(4.945deg); }
+        64.5833% { transform: translate(550px, 205.48px) rotate(2.56deg); }
+        66.6667% { transform: translate(550px, 205px) rotate(0.149deg); }
+        68.75% { transform: translate(550px, 204.59px) rotate(-2.125deg); }
+        70.8333% { transform: translate(550px, 204.27px) rotate(-4.11deg); }
+        72.9167% { transform: translate(550px, 204.07px) rotate(-5.668deg); }
+        75% { transform: translate(550px, 204px) rotate(-6.691deg); }
+        77.0833% { transform: translate(550px, 204.07px) rotate(-7.102deg); }
+        79.1667% { transform: translate(550px, 204.27px) rotate(-6.867deg); }
+        81.25% { transform: translate(550px, 204.59px) rotate(-5.992deg); }
+        83.3333% { transform: translate(550px, 205px) rotate(-4.526deg); }
+        85.4167% { transform: translate(550px, 205.48px) rotate(-2.555deg); }
+        87.5% { transform: translate(550px, 206px) rotate(-0.201deg); }
+        89.5833% { transform: translate(550px, 206.52px) rotate(2.392deg); }
+        91.6667% { transform: translate(550px, 207px) rotate(5.062deg); }
+        93.75% { transform: translate(550px, 207.41px) rotate(7.644deg); }
+        95.8333% { transform: translate(550px, 207.73px) rotate(9.978deg); }
+        97.9167% { transform: translate(550px, 207.93px) rotate(11.923deg); }
+        100% { transform: translate(550px, 208px) rotate(13.362deg); }
+      }
+</style>
+</head>
+<body>
+<div class="scene-wrap">
+<svg class="scene" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="sceneTitle sceneDesc" xmlns="http://www.w3.org/2000/svg">
+  <title id="sceneTitle">骑自行车的卡通鹈鹕</title>
+  <desc id="sceneDesc">一只白色带浅黄色羽毛的卡通鹈鹕，围着红围巾，坐在青绿色自行车上踩着踏板向右前行。车轮旋转，双腿与踏板同步踩踏，背景的云朵、山丘、树木、草地和路面标线以不同速度向左移动。</desc>
+
+  <defs>
+    <!-- ============ GRADIENTS ============ -->
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3FA9E8"/>
+      <stop offset="0.45" stop-color="#7FD2F5"/>
+      <stop offset="0.8" stop-color="#C8EFFC"/>
+      <stop offset="1" stop-color="#EAF9FF"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFF4A8" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#FFEF9A" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#FFEF9A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sunGrad" cx="0.38" cy="0.34" r="0.75">
+      <stop offset="0" stop-color="#FFF8BE"/>
+      <stop offset="0.55" stop-color="#FFE066"/>
+      <stop offset="1" stop-color="#FFC83A"/>
+    </radialGradient>
+    <linearGradient id="hillFarGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C3EAC4"/>
+      <stop offset="1" stop-color="#8FD49D"/>
+    </linearGradient>
+    <linearGradient id="hillNearGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#93D99A"/>
+      <stop offset="1" stop-color="#69BF7C"/>
+    </linearGradient>
+    <linearGradient id="meadowGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8AD877"/>
+      <stop offset="1" stop-color="#5FBC5B"/>
+    </linearGradient>
+    <linearGradient id="nearGrassGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8CDC74"/>
+      <stop offset="1" stop-color="#54B457"/>
+    </linearGradient>
+    <linearGradient id="curbGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F2F5F8"/>
+      <stop offset="1" stop-color="#B7C1CC"/>
+    </linearGradient>
+    <linearGradient id="roadGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#636D7B"/>
+      <stop offset="1" stop-color="#424A57"/>
+    </linearGradient>
+
+    <!-- ============ PELICAN / BIKE GRADIENTS ============ -->
+    <linearGradient id="bodyGrad" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.55" stop-color="#FFFDF4"/>
+      <stop offset="1" stop-color="#FFF0C6"/>
+    </linearGradient>
+    <linearGradient id="bellyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF4C8"/>
+      <stop offset="1" stop-color="#FFDF8C"/>
+    </linearGradient>
+    <radialGradient id="headGrad" cx="0.36" cy="0.3" r="0.82">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.6" stop-color="#FFFAE8"/>
+      <stop offset="1" stop-color="#FFEEC2"/>
+    </radialGradient>
+    <linearGradient id="pouchGrad" x1="0.15" y1="0" x2="0.55" y2="1">
+      <stop offset="0" stop-color="#FFE46E"/>
+      <stop offset="0.45" stop-color="#FFC43D"/>
+      <stop offset="1" stop-color="#FF981A"/>
+    </linearGradient>
+    <linearGradient id="beakGrad" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0" stop-color="#FFDA62"/>
+      <stop offset="0.55" stop-color="#FFB132"/>
+      <stop offset="1" stop-color="#FF8F16"/>
+    </linearGradient>
+    <linearGradient id="wingGrad" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.6" stop-color="#FFFAEA"/>
+      <stop offset="1" stop-color="#FFEDBC"/>
+    </linearGradient>
+    <linearGradient id="wingFarGrad" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#F1E8CE"/>
+      <stop offset="1" stop-color="#D9C18C"/>
+    </linearGradient>
+    <linearGradient id="frameGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3BCDC1"/>
+      <stop offset="1" stop-color="#199F96"/>
+    </linearGradient>
+    <linearGradient id="saddleGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#B26C42"/>
+      <stop offset="1" stop-color="#7D4729"/>
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EEF3F8"/>
+      <stop offset="1" stop-color="#B6C2D1"/>
+    </linearGradient>
+    <radialGradient id="tireGrad" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0.8" stop-color="#2B3543"/>
+      <stop offset="1" stop-color="#1F2834"/>
+    </radialGradient>
+
+    <!-- ============ FILTERS ============ -->
+    <filter id="softBlur" x="-30%" y="-60%" width="160%" height="220%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <filter id="glowBlur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.5"/>
+    </filter>
+
+    <!-- ============ CLIP PATHS ============ -->
+    <clipPath id="bodyClip">
+      <path d="M 426 218 C 462 190 536 192 568 226 C 594 254 598 300 570 326 C 544 348 482 352 442 334 C 408 318 390 288 394 260 C 398 242 410 228 426 218 Z"/>
+    </clipPath>
+
+    <!-- ============ CLOUD SYMBOLS ============ -->
+    <g id="cloud-a">
+      <ellipse cx="0" cy="18" rx="88" ry="22" fill="#C9E9F7"/>
+      <circle cx="-52" cy="2" r="28" fill="#FFFFFF"/>
+      <circle cx="-18" cy="-16" r="38" fill="#FFFFFF"/>
+      <circle cx="26" cy="-8" r="31" fill="#FFFFFF"/>
+      <circle cx="58" cy="6" r="22" fill="#FFFFFF"/>
+      <rect x="-78" y="0" width="158" height="36" rx="18" fill="#FFFFFF"/>
+      <path d="M -62 34 C -22 42 34 42 68 33" fill="none" stroke="#C9E9F7" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+    </g>
+    <g id="cloud-b">
+      <ellipse cx="0" cy="14" rx="64" ry="16" fill="#C9E9F7"/>
+      <circle cx="-36" cy="0" r="22" fill="#FFFFFF"/>
+      <circle cx="-8" cy="-12" r="28" fill="#FFFFFF"/>
+      <circle cx="24" cy="-4" r="22" fill="#FFFFFF"/>
+      <rect x="-58" y="0" width="116" height="26" rx="13" fill="#FFFFFF"/>
+      <path d="M -44 24 C -14 30 22 30 46 23" fill="none" stroke="#C9E9F7" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+    </g>
+    <g id="birds">
+      <path d="M 0 0 Q 9 -8 18 0 Q 27 -8 36 0" fill="none" stroke="#4D82A8" stroke-width="3" stroke-linecap="round"/>
+    </g>
+
+    <!-- ============ FAR HILLS TILE (W=1200) ============ -->
+    <g id="tile-hills-far">
+      <path d="M 0 470 C 60 470 90 430 170 430 C 250 430 300 468 380 470 C 460 472 500 432 590 432 C 680 432 720 478 810 480 C 890 482 930 440 1010 438 C 1090 436 1140 470 1200 470 L 1200 540 L 0 540 Z" fill="url(#hillFarGrad)"/>
+      <g fill="#8CCB9A" opacity="0.75">
+        <circle cx="196" cy="447" r="9"/><circle cx="210" cy="450" r="7"/>
+        <circle cx="566" cy="447" r="8"/><circle cx="580" cy="450" r="6"/>
+        <circle cx="1004" cy="451" r="9"/><circle cx="1018" cy="454" r="6"/>
+        <circle cx="760" cy="466" r="7"/>
+      </g>
+    </g>
+
+    <!-- ============ NEAR HILLS TILE (W=1200) ============ -->
+    <g id="tile-hills-near">
+      <path d="M 0 492 C 70 492 110 462 190 462 C 270 462 320 498 410 498 C 500 498 540 466 630 466 C 720 466 760 500 850 500 C 940 500 980 470 1070 468 C 1140 466 1160 492 1200 492 L 1200 540 L 0 540 Z" fill="url(#hillNearGrad)"/>
+      <g fill="#5FB475" opacity="0.7">
+        <circle cx="170" cy="478" r="10"/><circle cx="186" cy="482" r="7"/>
+        <circle cx="618" cy="481" r="9"/><circle cx="632" cy="484" r="6"/>
+        <circle cx="1048" cy="482" r="10"/><circle cx="1064" cy="485" r="6"/>
+      </g>
+    </g>
+
+    <!-- ============ MID-GROUND TREE / COTTAGE SYMBOLS ============ -->
+    <g id="tree-round">
+      <path d="M -10 0 C -8 -28 -6 -52 -8 -82 L 8 -82 C 6 -52 8 -28 10 0 Z" fill="#9A6842" stroke="#5E3B25" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M -4 -46 C -16 -54 -24 -62 -28 -72" fill="none" stroke="#5E3B25" stroke-width="6" stroke-linecap="round"/>
+      <path d="M 4 -38 C 14 -46 22 -54 26 -64" fill="none" stroke="#5E3B25" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="-42" cy="-102" r="38" fill="#55B45C" stroke="#2E7C44" stroke-width="5"/>
+      <circle cx="42" cy="-106" r="36" fill="#55B45C" stroke="#2E7C44" stroke-width="5"/>
+      <circle cx="6" cy="-162" r="34" fill="#5FC066" stroke="#2E7C44" stroke-width="5"/>
+      <circle cx="0" cy="-122" r="50" fill="#5FC066" stroke="#2E7C44" stroke-width="5"/>
+      <circle cx="-14" cy="-140" r="22" fill="#86DB80" opacity="0.85"/>
+      <circle cx="34" cy="-118" r="15" fill="#86DB80" opacity="0.8"/>
+      <circle cx="-40" cy="-108" r="13" fill="#86DB80" opacity="0.8"/>
+      <circle cx="-24" cy="-96" r="5" fill="#FF8B6B"/>
+      <circle cx="28" cy="-146" r="5" fill="#FF8B6B"/>
+      <circle cx="48" cy="-96" r="4.5" fill="#FFE06A"/>
+      <circle cx="-46" cy="-126" r="4" fill="#FFE06A"/>
+    </g>
+    <g id="tree-oval">
+      <path d="M -9 0 C -8 -36 -6 -70 -8 -112 L 8 -112 C 6 -70 8 -36 9 0 Z" fill="#96633F" stroke="#5E3B25" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M -3 -60 C -14 -70 -22 -80 -26 -92" fill="none" stroke="#5E3B25" stroke-width="6" stroke-linecap="round"/>
+      <path d="M 3 -50 C 14 -60 20 -70 24 -82" fill="none" stroke="#5E3B25" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="-26" cy="-122" rx="30" ry="42" fill="#4CAE5A" stroke="#2E7C44" stroke-width="5"/>
+      <ellipse cx="26" cy="-126" rx="30" ry="42" fill="#4CAE5A" stroke="#2E7C44" stroke-width="5"/>
+      <ellipse cx="0" cy="-174" rx="30" ry="34" fill="#5FC066" stroke="#2E7C44" stroke-width="5"/>
+      <ellipse cx="0" cy="-140" rx="36" ry="58" fill="#5FC066" stroke="#2E7C44" stroke-width="5"/>
+      <ellipse cx="-12" cy="-160" rx="15" ry="24" fill="#86DB80" opacity="0.85"/>
+      <ellipse cx="-30" cy="-132" rx="9" ry="14" fill="#86DB80" opacity="0.8"/>
+      <circle cx="20" cy="-152" r="4.5" fill="#FF8B6B"/>
+      <circle cx="-18" cy="-118" r="4.5" fill="#FFE06A"/>
+      <circle cx="30" cy="-112" r="4" fill="#FF8B6B"/>
+    </g>
+    <g id="tree-blossom">
+      <path d="M -9 0 C -8 -30 -6 -56 -8 -86 L 8 -86 C 6 -56 8 -30 9 0 Z" fill="#8E5F44" stroke="#5A3A29" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M -4 -48 C -14 -56 -20 -64 -24 -74" fill="none" stroke="#5A3A29" stroke-width="6" stroke-linecap="round"/>
+      <path d="M 4 -40 C 12 -48 18 -56 22 -66" fill="none" stroke="#5A3A29" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="-36" cy="-106" r="34" fill="#FFB1C4" stroke="#C9607F" stroke-width="5"/>
+      <circle cx="36" cy="-110" r="34" fill="#FFB1C4" stroke="#C9607F" stroke-width="5"/>
+      <circle cx="4" cy="-156" r="32" fill="#FFC0D0" stroke="#C9607F" stroke-width="5"/>
+      <circle cx="0" cy="-120" r="44" fill="#FFC0D0" stroke="#C9607F" stroke-width="5"/>
+      <circle cx="-14" cy="-138" r="20" fill="#FFDCE5" opacity="0.9"/>
+      <circle cx="28" cy="-116" r="13" fill="#FFDCE5" opacity="0.85"/>
+      <circle cx="-36" cy="-110" r="11" fill="#FFDCE5" opacity="0.85"/>
+      <circle cx="18" cy="-162" r="5" fill="#FFFFFF" opacity="0.9"/>
+      <circle cx="-26" cy="-98" r="4.5" fill="#FFFFFF" opacity="0.9"/>
+      <circle cx="42" cy="-96" r="4" fill="#FFFFFF" opacity="0.9"/>
+    </g>
+    <g id="bush-big">
+      <circle cx="-24" cy="-18" r="22" fill="#4FB35A" stroke="#2E7C44" stroke-width="5"/>
+      <circle cx="24" cy="-20" r="24" fill="#4FB35A" stroke="#2E7C44" stroke-width="5"/>
+      <circle cx="0" cy="-34" r="26" fill="#62C468" stroke="#2E7C44" stroke-width="5"/>
+      <circle cx="-6" cy="-40" r="11" fill="#8FDE87" opacity="0.85"/>
+      <circle cx="28" cy="-26" r="5" fill="#FFE06A"/>
+      <circle cx="-28" cy="-24" r="4.5" fill="#FF8B6B"/>
+    </g>
+    <g id="bush-small">
+      <circle cx="-14" cy="-13" r="15" fill="#59BA60" stroke="#2E7C44" stroke-width="4.5"/>
+      <circle cx="14" cy="-15" r="17" fill="#6BC96C" stroke="#2E7C44" stroke-width="4.5"/>
+      <circle cx="4" cy="-24" r="7" fill="#98E28E" opacity="0.85"/>
+    </g>
+    <g id="cottage">
+      <rect x="-42" y="-62" width="84" height="62" rx="4" fill="#FFF0D2" stroke="#6B4A36" stroke-width="4"/>
+      <rect x="22" y="-114" width="13" height="26" rx="2" fill="#C97B58" stroke="#6B4A36" stroke-width="3.5"/>
+      <path d="M -54 -60 L 0 -104 L 54 -60 Z" fill="#E85D4A" stroke="#6B4A36" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M -34 -66 L 0 -94 L 34 -66" fill="none" stroke="#FF8A72" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+      <rect x="-12" y="-36" width="24" height="36" rx="3" fill="#2FA7A0" stroke="#6B4A36" stroke-width="3.5"/>
+      <circle cx="5" cy="-17" r="2.4" fill="#FFE27A"/>
+      <rect x="20" y="-48" width="22" height="20" rx="3" fill="#9FE0F7" stroke="#6B4A36" stroke-width="3.5"/>
+      <path d="M 31 -48 V -28 M 20 -38 H 42" fill="none" stroke="#6B4A36" stroke-width="3"/>
+      <rect x="-36" y="-48" width="18" height="17" rx="3" fill="#9FE0F7" stroke="#6B4A36" stroke-width="3.5"/>
+      <path d="M -27 -48 V -31 M -36 -39.5 H -18" fill="none" stroke="#6B4A36" stroke-width="3"/>
+    </g>
+
+    <!-- ============ MID-GROUND TILE (W=1200) ============ -->
+    <g id="tile-mid">
+      <rect x="0" y="498" width="1200" height="46" fill="url(#meadowGrad)"/>
+      <use href="#tree-round" transform="translate(95 534) scale(0.95)"/>
+      <use href="#tree-blossom" transform="translate(300 534) scale(0.92)"/>
+      <use href="#bush-big" transform="translate(396 534) scale(0.95)"/>
+      <use href="#cottage" transform="translate(556 534) scale(0.92)"/>
+      <use href="#bush-small" transform="translate(664 534)"/>
+      <use href="#tree-oval" transform="translate(762 534)"/>
+      <use href="#bush-big" transform="translate(862 534) scale(0.8)"/>
+      <use href="#tree-round" transform="translate(990 534) scale(1.06)"/>
+      <use href="#tree-oval" transform="translate(1142 534) scale(0.72)"/>
+      <use href="#bush-small" transform="translate(1182 534) scale(0.9)"/>
+    </g>
+
+    <!-- ============ NEAR GRASS SYMBOLS + TILE (W=600) ============ -->
+    <g id="grass-tuft">
+      <path d="M -12 0 C -14 -10 -20 -18 -28 -22 C -16 -18 -8 -10 -4 0 Z" fill="#3C9E4D"/>
+      <path d="M -4 0 C -4 -14 -2 -24 2 -34 C 6 -22 6 -10 6 0 Z" fill="#58BE62"/>
+      <path d="M 6 0 C 10 -10 18 -18 26 -22 C 18 -12 14 -6 12 0 Z" fill="#3C9E4D"/>
+    </g>
+    <g id="flower-white"><path d="M 0 0 C -2 -9 2 -17 0 -26" fill="none" stroke="#2F8F4B" stroke-width="3" stroke-linecap="round"/><path d="M 0 -10 C -8 -12 -12 -16 -14 -21 C -8 -21 -2 -17 0 -10 Z" fill="#4FAE58"/><path d="M 0 -14 C 8 -15 12 -19 14 -24 C 8 -24 3 -20 0 -14 Z" fill="#63BE66"/><circle cx="0" cy="-32.4" r="5.2" fill="#FFFFFF" stroke="#DCE6EC" stroke-width="1.3"/><circle cx="6.09" cy="-27.98" r="5.2" fill="#FFFFFF" stroke="#DCE6EC" stroke-width="1.3"/><circle cx="3.76" cy="-20.82" r="5.2" fill="#FFFFFF" stroke="#DCE6EC" stroke-width="1.3"/><circle cx="-3.76" cy="-20.82" r="5.2" fill="#FFFFFF" stroke="#DCE6EC" stroke-width="1.3"/><circle cx="-6.09" cy="-27.98" r="5.2" fill="#FFFFFF" stroke="#DCE6EC" stroke-width="1.3"/><circle cx="0" cy="-26" r="4.2" fill="#FFD34D"/></g>
+    <g id="flower-yellow"><path d="M 0 0 C -2 -9 2 -17 0 -26" fill="none" stroke="#2F8F4B" stroke-width="3" stroke-linecap="round"/><path d="M 0 -10 C -8 -12 -12 -16 -14 -21 C -8 -21 -2 -17 0 -10 Z" fill="#4FAE58"/><path d="M 0 -14 C 8 -15 12 -19 14 -24 C 8 -24 3 -20 0 -14 Z" fill="#63BE66"/><circle cx="0" cy="-32.4" r="5.2" fill="#FFE066"/><circle cx="6.09" cy="-27.98" r="5.2" fill="#FFE066"/><circle cx="3.76" cy="-20.82" r="5.2" fill="#FFE066"/><circle cx="-3.76" cy="-20.82" r="5.2" fill="#FFE066"/><circle cx="-6.09" cy="-27.98" r="5.2" fill="#FFE066"/><circle cx="0" cy="-26" r="4.2" fill="#F5A623"/></g>
+    <g id="flower-pink"><path d="M 0 0 C -2 -9 2 -17 0 -26" fill="none" stroke="#2F8F4B" stroke-width="3" stroke-linecap="round"/><path d="M 0 -10 C -8 -12 -12 -16 -14 -21 C -8 -21 -2 -17 0 -10 Z" fill="#4FAE58"/><path d="M 0 -14 C 8 -15 12 -19 14 -24 C 8 -24 3 -20 0 -14 Z" fill="#63BE66"/><circle cx="0" cy="-32.4" r="5.2" fill="#FFB3C7"/><circle cx="6.09" cy="-27.98" r="5.2" fill="#FFB3C7"/><circle cx="3.76" cy="-20.82" r="5.2" fill="#FFB3C7"/><circle cx="-3.76" cy="-20.82" r="5.2" fill="#FFB3C7"/><circle cx="-6.09" cy="-27.98" r="5.2" fill="#FFB3C7"/><circle cx="0" cy="-26" r="4.2" fill="#FFD34D"/></g>
+    <g id="tile-near">
+      <rect x="0" y="514" width="600" height="32" fill="url(#nearGrassGrad)"/>
+      <rect x="0" y="514" width="600" height="3" fill="#A6E98A" opacity="0.65"/>
+      <use href="#grass-tuft" transform="translate(34 540)"/>
+      <use href="#flower-white" transform="translate(96 540) scale(0.95)"/>
+      <use href="#grass-tuft" transform="translate(164 540) scale(0.82)"/>
+      <use href="#flower-yellow" transform="translate(226 540)"/>
+      <use href="#grass-tuft" transform="translate(300 540) scale(1.05)"/>
+      <use href="#flower-pink" transform="translate(366 540) scale(0.92)"/>
+      <use href="#grass-tuft" transform="translate(436 540)"/>
+      <use href="#flower-white" transform="translate(504 540) scale(0.86)"/>
+      <use href="#grass-tuft" transform="translate(562 540) scale(0.9)"/>
+    </g>
+
+    <!-- ============ ROAD TILE (W = wheel circumference) ============ -->
+    <g id="tile-road">
+        <rect x="50" y="562" width="72" height="6" rx="3" fill="#E9EEF4" opacity="0.9"/>
+        <rect x="326.46" y="562" width="72" height="6" rx="3" fill="#E9EEF4" opacity="0.9"/>
+        <rect x="48" y="623" width="136" height="14" rx="7" fill="#FFE27A"/>
+        <rect x="48" y="629" width="136" height="8" rx="4" fill="#F4C64F" opacity="0.55"/>
+        <rect x="324.46" y="623" width="136" height="14" rx="7" fill="#FFE27A"/>
+        <rect x="324.46" y="629" width="136" height="8" rx="4" fill="#F4C64F" opacity="0.55"/>
+        <rect x="20" y="572" width="18" height="5" rx="2.5" fill="#7E8998" opacity="0.45"/><rect x="108" y="600" width="26" height="6" rx="3.0" fill="#343C49" opacity="0.5"/><rect x="238" y="566" width="14" height="4" rx="2.0" fill="#7E8998" opacity="0.45"/><rect x="300" y="608" width="20" height="5" rx="2.5" fill="#7E8998" opacity="0.45"/><rect x="478" y="594" width="16" height="5" rx="2.5" fill="#343C49" opacity="0.5"/><rect x="520" y="652" width="24" height="6" rx="3.0" fill="#7E8998" opacity="0.45"/><rect x="66" y="660" width="30" height="6" rx="3.0" fill="#343C49" opacity="0.5"/><rect x="200" y="654" width="12" height="4" rx="2.0" fill="#7E8998" opacity="0.45"/><rect x="382" y="664" width="26" height="5" rx="2.5" fill="#343C49" opacity="0.5"/><rect x="258" y="590" width="10" height="4" rx="2.0" fill="#343C49" opacity="0.5"/><rect x="432" y="574" width="12" height="4" rx="2.0" fill="#7E8998" opacity="0.45"/><rect x="150" y="642" width="18" height="5" rx="2.5" fill="#7E8998" opacity="0.45"/>
+      </g>
+
+    <!-- ============ FOREGROUND GRASS SYMBOLS + TILE (W=700) ============ -->
+    <g id="fg-tuft">
+      <path d="M -6 2 C -10 -14 -20 -30 -34 -42 C -16 -34 -4 -18 2 2 Z" fill="#2F8F48"/>
+      <path d="M -2 2 C -2 -18 4 -36 14 -52 C 12 -32 12 -14 10 2 Z" fill="#44A955"/>
+      <path d="M 4 2 C 10 -12 20 -26 34 -34 C 22 -22 16 -10 12 2 Z" fill="#2F8F48"/>
+      <path d="M -12 2 C -20 -6 -30 -12 -40 -14 C -28 -4 -20 0 -14 4 Z" fill="#3A9C50"/>
+    </g>
+    <g id="fg-flower-pink"><path d="M 0 0 C -3 -13 3 -25 0 -38" fill="none" stroke="#2C7F45" stroke-width="4" stroke-linecap="round"/><path d="M 0 -14 C -11 -17 -17 -23 -20 -30 C -11 -30 -3 -24 0 -14 Z" fill="#3B9C50"/><path d="M 0 -20 C 11 -22 17 -28 20 -35 C 11 -35 4 -29 0 -20 Z" fill="#4CAE5A"/><circle cx="0" cy="-46.6" r="7" fill="#FFB3C7"/><circle cx="8.18" cy="-40.66" r="7" fill="#FFB3C7"/><circle cx="5.05" cy="-31.04" r="7" fill="#FFB3C7"/><circle cx="-5.05" cy="-31.04" r="7" fill="#FFB3C7"/><circle cx="-8.18" cy="-40.66" r="7" fill="#FFB3C7"/><circle cx="0" cy="-38" r="5.6" fill="#FFD34D"/></g>
+    <g id="fg-flower-white"><path d="M 0 0 C -3 -13 3 -25 0 -38" fill="none" stroke="#2C7F45" stroke-width="4" stroke-linecap="round"/><path d="M 0 -14 C -11 -17 -17 -23 -20 -30 C -11 -30 -3 -24 0 -14 Z" fill="#3B9C50"/><path d="M 0 -20 C 11 -22 17 -28 20 -35 C 11 -35 4 -29 0 -20 Z" fill="#4CAE5A"/><circle cx="0" cy="-46.6" r="7" fill="#FFFDF4" stroke="#E6D9C2" stroke-width="1.5"/><circle cx="8.18" cy="-40.66" r="7" fill="#FFFDF4" stroke="#E6D9C2" stroke-width="1.5"/><circle cx="5.05" cy="-31.04" r="7" fill="#FFFDF4" stroke="#E6D9C2" stroke-width="1.5"/><circle cx="-5.05" cy="-31.04" r="7" fill="#FFFDF4" stroke="#E6D9C2" stroke-width="1.5"/><circle cx="-8.18" cy="-40.66" r="7" fill="#FFFDF4" stroke="#E6D9C2" stroke-width="1.5"/><circle cx="0" cy="-38" r="5.6" fill="#FFD34D"/></g>
+    <g id="tile-fg">
+      <rect x="0" y="660" width="700" height="15" fill="#2B7F43"/>
+      <use href="#fg-tuft" transform="translate(40 676)"/>
+      <use href="#fg-tuft" transform="translate(132 678) scale(1.15)"/>
+      <use href="#fg-flower-pink" transform="translate(212 676)"/>
+      <use href="#fg-tuft" transform="translate(298 676) scale(0.9)"/>
+      <use href="#fg-tuft" transform="translate(392 678) scale(1.1)"/>
+      <use href="#fg-flower-white" transform="translate(478 676) scale(0.95)"/>
+      <use href="#fg-tuft" transform="translate(566 676)"/>
+      <use href="#fg-tuft" transform="translate(652 678) scale(1.05)"/>
+    </g>
+
+    <!-- ============ WHEEL ART (centered on 0,0) ============ -->
+    <g id="wheel-art">
+      <circle r="83" fill="none" stroke="#28323F" stroke-width="11"/>
+      <circle r="84" fill="none" stroke="#4E5C70" stroke-width="4.5" stroke-dasharray="4.5 17.49" opacity="0.9"/>
+      <circle r="75.5" fill="none" stroke="#DCE5EE" stroke-width="5"/>
+      <circle r="72" fill="none" stroke="#93A3B5" stroke-width="2" opacity="0.85"/>
+      <g stroke="#5D6E83" stroke-width="4.4" stroke-linecap="round" opacity="0.55">
+        <line x1="-70" y1="0" x2="70" y2="0"/><line x1="-70" y1="0" x2="70" y2="0" transform="rotate(30)"/>
+        <line x1="-70" y1="0" x2="70" y2="0" transform="rotate(60)"/><line x1="-70" y1="0" x2="70" y2="0" transform="rotate(90)"/>
+        <line x1="-70" y1="0" x2="70" y2="0" transform="rotate(120)"/><line x1="-70" y1="0" x2="70" y2="0" transform="rotate(150)"/>
+      </g>
+      <g stroke="#F4F8FC" stroke-width="2.7" stroke-linecap="round">
+        <line x1="-70" y1="0" x2="70" y2="0"/><line x1="-70" y1="0" x2="70" y2="0" transform="rotate(30)"/>
+        <line x1="-70" y1="0" x2="70" y2="0" transform="rotate(60)"/><line x1="-70" y1="0" x2="70" y2="0" transform="rotate(90)"/>
+        <line x1="-70" y1="0" x2="70" y2="0" transform="rotate(120)"/><line x1="-70" y1="0" x2="70" y2="0" transform="rotate(150)"/>
+      </g>
+      <g transform="rotate(30)">
+        <rect x="38" y="-5" width="23" height="10" rx="4" fill="#FF8A2A" stroke="#1E3145" stroke-width="3"/>
+      </g>
+      <g transform="rotate(210)">
+        <rect x="38" y="-5" width="23" height="10" rx="4" fill="#FFD34D" stroke="#1E3145" stroke-width="3"/>
+      </g>
+      <circle cx="0" cy="-61" r="4.6" fill="#FFE27A" stroke="#1E3145" stroke-width="2"/>
+      <circle r="14" fill="#C7D2DF" stroke="#1E3145" stroke-width="4"/>
+      <circle r="6.5" fill="#56657A"/>
+      <circle r="2.5" fill="#EEF4FA"/>
+    </g>
+    <g id="tile-clouds">
+      <use href="#cloud-a" transform="translate(168 126) scale(1.06)"/>
+      <use href="#cloud-b" transform="translate(520 86) scale(0.84)"/>
+      <use href="#cloud-a" transform="translate(884 162) scale(-0.9 0.9)"/>
+      <use href="#cloud-b" transform="translate(1214 102) scale(0.96)"/>
+      <use href="#birds" transform="translate(652 182) scale(0.95)"/>
+      <use href="#birds" transform="translate(704 160) scale(0.62)"/>
+      <use href="#birds" transform="translate(1042 198) scale(0.72)"/>
+    </g>
+  </defs>
+
+  <!-- ================= SKY ================= -->
+  <g id="layer-sky">
+    <rect x="0" y="0" width="1200" height="675" fill="url(#skyGrad)"/>
+    <g id="sun">
+      <circle cx="1035" cy="105" r="128" fill="url(#sunGlow)"/>
+      <g class="sun-rays" stroke="#FFD45C" stroke-width="9" stroke-linecap="round">
+        <line x1="1035" y1="26" x2="1035" y2="8"/>
+        <line x1="1035" y1="26" x2="1035" y2="8" transform="rotate(30 1035 105)"/>
+        <line x1="1035" y1="26" x2="1035" y2="8" transform="rotate(60 1035 105)"/>
+        <line x1="1035" y1="26" x2="1035" y2="8" transform="rotate(90 1035 105)"/>
+        <line x1="1035" y1="26" x2="1035" y2="8" transform="rotate(120 1035 105)"/>
+        <line x1="1035" y1="26" x2="1035" y2="8" transform="rotate(150 1035 105)"/>
+        <line x1="1035" y1="26" x2="1035" y2="8" transform="rotate(180 1035 105)"/>
+        <line x1="1035" y1="26" x2="1035" y2="8" transform="rotate(210 1035 105)"/>
+        <line x1="1035" y1="26" x2="1035" y2="8" transform="rotate(240 1035 105)"/>
+        <line x1="1035" y1="26" x2="1035" y2="8" transform="rotate(270 1035 105)"/>
+        <line x1="1035" y1="26" x2="1035" y2="8" transform="rotate(300 1035 105)"/>
+        <line x1="1035" y1="26" x2="1035" y2="8" transform="rotate(330 1035 105)"/>
+      </g>
+      <g class="sun-core">
+        <circle cx="1035" cy="105" r="55" fill="url(#sunGrad)"/>
+        <circle cx="1018" cy="88" r="15" fill="#FFFAD2" opacity="0.75"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- ================= CLOUDS (slowest parallax) ================= -->
+  <g id="layer-clouds" class="track clouds-track">
+    <use href="#tile-clouds" x="0"/>
+    <use href="#tile-clouds" x="1400"/>
+  </g>
+
+  <!-- ================= FAR HILLS ================= -->
+  <g id="layer-hills-far" class="track hills-far-track">
+    <use href="#tile-hills-far" x="0"/>
+    <use href="#tile-hills-far" x="1200"/>
+  </g>
+
+  <!-- ================= NEAR HILLS ================= -->
+  <g id="layer-hills-near" class="track hills-near-track">
+    <use href="#tile-hills-near" x="0"/>
+    <use href="#tile-hills-near" x="1200"/>
+  </g>
+
+  <!-- ================= MID GROUND (trees + cottage) ================= -->
+  <g id="layer-mid" class="track mid-track">
+    <use href="#tile-mid" x="0"/>
+    <use href="#tile-mid" x="1200"/>
+  </g>
+
+  <!-- ================= NEAR GRASS STRIP ================= -->
+  <g id="layer-near-grass" class="track near-track">
+    <use href="#tile-near" x="0"/>
+    <use href="#tile-near" x="600"/>
+    <use href="#tile-near" x="1200"/>
+    <use href="#tile-near" x="1800"/>
+  </g>
+
+  <!-- ================= ROAD BASE + CURB ================= -->
+  <g id="layer-road-base">
+    <rect x="0" y="546" width="1200" height="129" fill="url(#roadGrad)"/>
+    <rect x="0" y="534" width="1200" height="12" fill="url(#curbGrad)"/>
+    <line x1="0" y1="546" x2="1200" y2="546" stroke="#2F3946" stroke-width="2.5" opacity="0.65"/>
+    <line x1="0" y1="534" x2="1200" y2="534" stroke="#FFFFFF" stroke-width="1.5" opacity="0.55"/>
+  </g>
+
+  <!-- ================= ROAD MARKINGS (speed = wheel circumference / 1s) ================= -->
+  <g id="layer-road-marks" class="track road-track">
+    <use href="#tile-road" x="0"/>
+    <use href="#tile-road" x="552.9203"/>
+    <use href="#tile-road" x="1105.8406"/>
+    <use href="#tile-road" x="1658.7609"/>
+  </g>
+
+  <!-- ================= GROUND SHADOW + DUST ================= -->
+  <g id="layer-ground-fx">
+    <ellipse class="ground-shadow" cx="600" cy="608" rx="272" ry="19" fill="#18222F" filter="url(#softBlur)"/>
+    <g fill="#EFE3CC">
+      <circle class="dust" cx="322" cy="600" r="13"/>
+      <circle class="dust dust-2" cx="310" cy="606" r="10"/>
+      <circle class="dust dust-3" cx="334" cy="608" r="8"/>
+    </g>
+  </g>
+
+  <!-- ================= RIDER + BIKE ================= -->
+  <g id="rider">
+
+    <!-- far wing (behind everything, lands on the far grip) -->
+    <g id="layer-far-wing">
+      <g class="wing wing-far">
+        <path d="M -8 4 C 12 -24 56 -34 98 -16 C 126 -4 150 16 168 38 C 176 46 172 60 158 58 C 142 56 130 58 122 66 C 116 84 96 92 84 78 C 76 94 54 96 46 80 C 34 92 14 88 10 70 C -2 66 -12 48 -12 28 C -12 18 -10 10 -8 4 Z" fill="url(#wingFarGrad)" stroke="#22344A" stroke-width="5.5" stroke-linejoin="round"/>
+        <path d="M 26 8 C 52 4 80 10 102 24" fill="none" stroke="#C9B98E" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M 18 36 C 38 36 58 44 72 58" fill="none" stroke="#C9B98E" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M 148 42 C 162 44 176 48 178 56 C 178 62 170 64 162 62 C 152 60 144 54 144 48 Z" fill="#EFE5C8" stroke="#22344A" stroke-width="5" stroke-linejoin="round"/>
+      </g>
+    </g>
+
+    <!-- far leg (behind the bike) -->
+    <g id="layer-far-leg">
+      <g class="leg-seg thigh-far">
+        <line x1="0" y1="0" x2="112" y2="0" stroke="#22344A" stroke-width="27" stroke-linecap="round"/>
+        <line x1="0" y1="0" x2="112" y2="0" stroke="#E39A31" stroke-width="18.5" stroke-linecap="round"/>
+        <line x1="18" y1="-3.5" x2="92" y2="-3.5" stroke="#F6BE62" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+      </g>
+      <g class="leg-seg shin-far">
+        <line x1="0" y1="0" x2="118" y2="0" stroke="#22344A" stroke-width="21" stroke-linecap="round"/>
+        <line x1="0" y1="0" x2="118" y2="0" stroke="#E08F2A" stroke-width="13" stroke-linecap="round"/>
+        <line x1="14" y1="-2.5" x2="102" y2="-2.5" stroke="#F4B45A" stroke-width="3.2" stroke-linecap="round" opacity="0.6"/>
+        <circle cx="0" cy="0" r="10.5" fill="#E39A31" stroke="#22344A" stroke-width="4.5"/>
+      </g>
+    </g>
+
+    <!-- far crank arm -->
+    <g id="layer-far-crank">
+      <g class="crank crank-far">
+        <line x1="558" y1="516" x2="522" y2="516" stroke="#1E3145" stroke-width="11" stroke-linecap="round"/>
+        <line x1="558" y1="516" x2="522" y2="516" stroke="#8E9DB1" stroke-width="5.5" stroke-linecap="round"/>
+      </g>
+    </g>
+
+    <!-- far pedal + far webbed foot (one rigid group -> never separates) -->
+    <g id="layer-far-pedal">
+      <g class="pedal-group pedal-far">
+        <rect x="-17" y="-6" width="34" height="12" rx="4.5" fill="#243144" stroke="#1E3145" stroke-width="3"/>
+        <rect x="-9" y="-2.5" width="18" height="5" rx="2.5" fill="#D98B34"/>
+        <path d="M -20 -6.5 C -22 -14 -15 -22 -5 -24 C 1 -28 11 -27 16 -22 C 24 -20 31 -16 37 -11 C 40 -8 38 -6.5 34 -6.5 Z" fill="#E39A31" stroke="#22344A" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M 10 -21 C 13 -16 16 -11 19 -8" fill="none" stroke="#BF7A1D" stroke-width="2.6" stroke-linecap="round" opacity="0.8"/>
+        <path d="M 21 -18 C 24 -14 26 -11 29 -8.5" fill="none" stroke="#BF7A1D" stroke-width="2.6" stroke-linecap="round" opacity="0.8"/>
+        <circle cx="0" cy="-20" r="6.8" fill="#E39A31" stroke="#22344A" stroke-width="4"/>
+      </g>
+    </g>
+
+    <!-- wheels (rotate around their hubs) -->
+    <g id="layer-wheels">
+      <g class="wheel wheel-rear"><use href="#wheel-art" x="392" y="516"/></g>
+      <g class="wheel wheel-front"><use href="#wheel-art" x="810" y="516"/></g>
+    </g>
+
+    <!-- bike frame, fork, bars, saddle, chain, chainring -->
+    <g id="layer-bike">
+      <!-- far fork blade for depth -->
+      <path d="M 744 388 C 754 432 776 478 802 516" fill="none" stroke="#142534" stroke-width="13" stroke-linecap="round"/>
+      <path d="M 744 388 C 754 432 776 478 802 516" fill="none" stroke="#16877F" stroke-width="7" stroke-linecap="round"/>
+
+      <!-- frame tubes: outlines first, then fills (clean joints) -->
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 558 516 L 505 380 M 516 394 L 738 345 M 750 390 L 558 516 M 734 328 L 756 392 M 558 516 L 392 516 M 505 380 L 392 516 M 750 388 C 760 430 784 478 810 516" stroke="#1B2D41" stroke-width="14.5"/>
+      </g>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 558 516 L 505 380" stroke="#1AA198" stroke-width="8.5"/>
+        <path d="M 516 394 L 738 345" stroke="url(#frameGrad)" stroke-width="8.5"/>
+        <path d="M 750 390 L 558 516" stroke="url(#frameGrad)" stroke-width="8.5"/>
+        <path d="M 734 328 L 756 392" stroke="#1B9A92" stroke-width="10.5"/>
+        <path d="M 558 516 L 392 516" stroke="#178F87" stroke-width="8"/>
+        <path d="M 505 380 L 392 516" stroke="#178F87" stroke-width="8"/>
+        <path d="M 750 388 C 760 430 784 478 810 516" stroke="#22B3A8" stroke-width="8"/>
+      </g>
+      <!-- tube highlights -->
+      <g fill="none" stroke-linecap="round" opacity="0.6">
+        <path d="M 526 390 L 730 343" stroke="#9CF0E7" stroke-width="2.4"/>
+        <path d="M 744 384 L 562 504" stroke="#9CF0E7" stroke-width="2.4"/>
+        <path d="M 552 504 L 512 396" stroke="#9CF0E7" stroke-width="2.2"/>
+      </g>
+
+      <!-- seat post + stem -->
+      <path d="M 504 383 L 484 359" fill="none" stroke="#1B2D41" stroke-width="12" stroke-linecap="round"/>
+      <path d="M 504 383 L 484 359" fill="none" stroke="#C9D3DF" stroke-width="6" stroke-linecap="round"/>
+      <path d="M 734 330 L 727 304" fill="none" stroke="#1B2D41" stroke-width="12" stroke-linecap="round"/>
+      <path d="M 734 330 L 727 304" fill="none" stroke="#C9D3DF" stroke-width="6" stroke-linecap="round"/>
+
+      <!-- handlebar -->
+      <path d="M 744 300 C 736 290 722 292 708 298 L 692 303" fill="none" stroke="#1B2D41" stroke-width="11" stroke-linecap="round"/>
+      <path d="M 744 300 C 736 290 722 292 708 298 L 692 303" fill="none" stroke="#D3DCE7" stroke-width="5.5" stroke-linecap="round"/>
+      <g transform="rotate(-14 700 300)">
+        <rect x="678" y="293" width="45" height="14" rx="7" fill="url(#saddleGrad)" stroke="#22344A" stroke-width="4"/>
+        <line x1="686" y1="297.5" x2="716" y2="297.5" stroke="#D18B5E" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
+      </g>
+
+      <!-- saddle -->
+      <path d="M 444 352 C 447 343 464 339 484 341 C 502 342 520 344 532 349 C 539 353 532 360 514 362 C 492 364 464 364 450 359 C 443 356 442 354 444 352 Z" fill="url(#saddleGrad)" stroke="#22344A" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M 458 349 C 476 344 500 345 520 350" fill="none" stroke="#D18B5E" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+
+      <!-- rear sprocket -->
+      <g class="sprocket">
+        <circle cx="392" cy="516" r="18" fill="#D7E0EA" stroke="#1E3145" stroke-width="4.5"/>
+        <circle cx="392" cy="516" r="19.2" fill="none" stroke="#1E3145" stroke-width="4" stroke-dasharray="4 3.6" stroke-linecap="round"/>
+        <circle cx="392" cy="516" r="8" fill="#8D9BAE" stroke="#1E3145" stroke-width="2.5"/>
+        <g fill="#5A6A7E">
+          <circle cx="392" cy="504.5" r="2.4"/><circle cx="401.6" cy="510.2" r="2.4"/><circle cx="401.6" cy="521.8" r="2.4"/>
+          <circle cx="392" cy="527.5" r="2.4"/><circle cx="382.4" cy="521.8" r="2.4"/><circle cx="382.4" cy="510.2" r="2.4"/>
+        </g>
+      </g>
+
+      <!-- chain (runs exactly between chainring r=27 and sprocket r=18) -->
+      <path d="M 392 498 L 558 489 A 27 27 0 0 1 558 543 L 392 534 A 18 18 0 0 1 392 498 Z" fill="none" stroke="#1B2D41" stroke-width="9" stroke-linejoin="round"/>
+      <path class="chain-links" d="M 392 498 L 558 489 A 27 27 0 0 1 558 543 L 392 534 A 18 18 0 0 1 392 498 Z" fill="none" stroke="#DCE5EF" stroke-width="4.4" stroke-linejoin="round"/>
+
+      <!-- chainring (rotates with the cranks) -->
+      <g class="chainring">
+        <circle cx="558" cy="516" r="28.6" fill="none" stroke="#1E3145" stroke-width="5" stroke-dasharray="4.2 4.3" stroke-linecap="round"/>
+        <circle cx="558" cy="516" r="27" fill="url(#ringGrad)" stroke="#1E3145" stroke-width="4.5"/>
+        <circle cx="558" cy="516" r="18" fill="#F4F7FA" stroke="#1E3145" stroke-width="3"/>
+        <g fill="#4E5E73">
+          <circle cx="558" cy="504" r="4.6"/><circle cx="569.4" cy="512.3" r="4.6"/><circle cx="565.0" cy="525.7" r="4.6"/>
+          <circle cx="551.0" cy="525.7" r="4.6"/><circle cx="546.6" cy="512.3" r="4.6"/>
+        </g>
+        <circle cx="558" cy="516" r="8" fill="#C7D2DF" stroke="#1E3145" stroke-width="3.5"/>
+        <circle cx="558" cy="516" r="3.2" fill="#55657A"/>
+      </g>
+    </g>
+
+    <!-- near leg (in front of the frame) -->
+    <g id="layer-near-leg">
+      <g class="leg-seg thigh-near">
+        <line x1="0" y1="0" x2="112" y2="0" stroke="#22344A" stroke-width="28" stroke-linecap="round"/>
+        <line x1="0" y1="0" x2="112" y2="0" stroke="#F7B23F" stroke-width="19.5" stroke-linecap="round"/>
+        <line x1="18" y1="-3.5" x2="92" y2="-3.5" stroke="#FFD98A" stroke-width="4.2" stroke-linecap="round" opacity="0.7"/>
+      </g>
+      <g class="leg-seg shin-near">
+        <line x1="0" y1="0" x2="118" y2="0" stroke="#22344A" stroke-width="22" stroke-linecap="round"/>
+        <line x1="0" y1="0" x2="118" y2="0" stroke="#F3A033" stroke-width="14" stroke-linecap="round"/>
+        <line x1="14" y1="-2.5" x2="102" y2="-2.5" stroke="#FFD083" stroke-width="3.4" stroke-linecap="round" opacity="0.65"/>
+        <circle cx="0" cy="0" r="11" fill="#F7B23F" stroke="#22344A" stroke-width="4.5"/>
+        <circle cx="-2.5" cy="-3" r="3.2" fill="#FFD98A" opacity="0.8"/>
+      </g>
+    </g>
+
+    <!-- near crank arm -->
+    <g id="layer-near-crank">
+      <g class="crank crank-near">
+        <line x1="558" y1="516" x2="594" y2="516" stroke="#1E3145" stroke-width="11.5" stroke-linecap="round"/>
+        <line x1="558" y1="516" x2="594" y2="516" stroke="#C7D2DF" stroke-width="5.5" stroke-linecap="round"/>
+      </g>
+    </g>
+
+    <!-- near pedal + near webbed foot (rigid group, exactly follows the crank) -->
+    <g id="layer-near-pedal">
+      <g class="pedal-group pedal-near">
+        <rect x="-17" y="-6" width="34" height="12" rx="4.5" fill="#2C394C" stroke="#1E3145" stroke-width="3"/>
+        <rect x="-9" y="-2.5" width="18" height="5" rx="2.5" fill="#FF9A3D"/>
+        <path d="M -20 -6.5 C -22 -14 -15 -22 -5 -24 C 1 -28 11 -27 16 -22 C 24 -20 31 -16 37 -11 C 40 -8 38 -6.5 34 -6.5 Z" fill="#F8AC3A" stroke="#22344A" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M 10 -21 C 13 -16 16 -11 19 -8" fill="none" stroke="#D9851C" stroke-width="2.6" stroke-linecap="round" opacity="0.8"/>
+        <path d="M 21 -18 C 24 -14 26 -11 29 -8.5" fill="none" stroke="#D9851C" stroke-width="2.6" stroke-linecap="round" opacity="0.8"/>
+        <path d="M -8 -15 C -2 -18 4 -19 9 -18" fill="none" stroke="#FFD58A" stroke-width="2.8" stroke-linecap="round" opacity="0.8"/>
+        <circle cx="0" cy="-20" r="7" fill="#F8AC3A" stroke="#22344A" stroke-width="4"/>
+      </g>
+    </g>
+
+    <!-- pelican body (bobs gently; covers the hip joints) -->
+    <g id="layer-body">
+      <g class="body-bob">
+        <!-- neck -->
+        <path d="M 552 246 C 562 224 568 202 592 186" fill="none" stroke="#22344A" stroke-width="42" stroke-linecap="round"/>
+        <path d="M 552 246 C 562 224 568 202 592 186" fill="none" stroke="#FFFDF5" stroke-width="33" stroke-linecap="round"/>
+        <path d="M 566 236 C 574 218 580 204 598 192" fill="none" stroke="#FFE7B0" stroke-width="8" stroke-linecap="round" opacity="0.65"/>
+
+        <!-- tail feathers -->
+        <path d="M 410 240 C 396 228 378 224 360 226 C 372 238 390 246 408 252 Z" fill="#FFF9E8" stroke="#22344A" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M 412 248 C 392 236 370 234 350 240 C 362 252 384 260 408 264 Z" fill="#FFF6DA" stroke="#22344A" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M 410 262 C 388 258 364 262 346 274 C 364 282 388 282 410 276 Z" fill="#FFEFC2" stroke="#22344A" stroke-width="5" stroke-linejoin="round"/>
+
+        <!-- body -->
+        <path d="M 426 218 C 462 190 536 192 568 226 C 594 254 598 300 570 326 C 544 348 482 352 442 334 C 408 318 390 288 394 260 C 398 242 410 228 426 218 Z" fill="url(#bodyGrad)"/>
+        <g clip-path="url(#bodyClip)">
+          <ellipse cx="518" cy="322" rx="82" ry="46" fill="url(#bellyGrad)"/>
+          <ellipse cx="454" cy="236" rx="54" ry="22" fill="#FFFFFF" opacity="0.85" transform="rotate(-18 454 236)"/>
+          <path d="M 396 292 C 420 334 470 352 530 346" fill="none" stroke="#F3D99A" stroke-width="8" opacity="0.6" stroke-linecap="round"/>
+        </g>
+        <path d="M 426 218 C 462 190 536 192 568 226 C 594 254 598 300 570 326 C 544 348 482 352 442 334 C 408 318 390 288 394 260 C 398 242 410 228 426 218 Z" fill="none" stroke="#22344A" stroke-width="5.5" stroke-linejoin="round"/>
+        <!-- feather details -->
+        <g fill="none" stroke="#D9BF86" stroke-width="3.5" stroke-linecap="round" opacity="0.85">
+          <path d="M 432 292 C 442 302 456 304 466 298"/>
+          <path d="M 450 314 C 462 322 478 322 488 316"/>
+          <path d="M 540 320 C 550 326 562 324 570 316"/>
+          <path d="M 476 274 C 484 282 496 284 506 278"/>
+        </g>
+
+        <!-- scarf collar + knot -->
+        <path d="M 551 207 C 561 219 573 229 584 235" fill="none" stroke="#22344A" stroke-width="21" stroke-linecap="round"/>
+        <path d="M 551 207 C 561 219 573 229 584 235" fill="none" stroke="#E8504A" stroke-width="14" stroke-linecap="round"/>
+        <path d="M 553 210 C 562 221 573 230 583 235" fill="none" stroke="#FF8A7A" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
+        <circle cx="550" cy="208" r="10" fill="#E8504A" stroke="#22344A" stroke-width="4.5"/>
+        <circle cx="547.5" cy="205.5" r="2.8" fill="#FF8A7A" opacity="0.9"/>
+      </g>
+    </g>
+
+    <!-- scarf tails (flutter behind the neck, follow the body bob) -->
+    <g id="layer-scarf">
+      <g class="scarf-tail scarf-tail-b">
+        <path d="M 2 2 C -14 0 -34 9 -60 28 C -42 28 -22 22 -4 10 Z" fill="#D8433F" stroke="#22344A" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M -10 8 C -24 12 -38 18 -48 23" fill="none" stroke="#B7302E" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+      </g>
+      <g class="scarf-tail scarf-tail-a">
+        <path d="M 2 -6 C -18 -18 -48 -24 -80 -16 C -68 -6 -50 2 -30 4 C -18 2 -8 2 0 4 Z" fill="#E8504A" stroke="#22344A" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M -14 -4 C -32 -8 -52 -10 -68 -9" fill="none" stroke="#C73736" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M -10 -12 C -28 -16 -44 -18 -60 -16" fill="none" stroke="#FF8A7A" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+      </g>
+    </g>
+
+    <!-- near wing (rests on the near grip, sways with inertia) -->
+    <g id="layer-near-wing">
+      <g class="wing wing-near">
+        <path d="M -8 4 C 12 -24 56 -34 98 -16 C 126 -4 150 16 168 38 C 176 46 172 60 158 58 C 142 56 130 58 122 66 C 116 84 96 92 84 78 C 76 94 54 96 46 80 C 34 92 14 88 10 70 C -2 66 -12 48 -12 28 C -12 18 -10 10 -8 4 Z" fill="url(#wingGrad)" stroke="#22344A" stroke-width="5.5" stroke-linejoin="round"/>
+        <path d="M 26 8 C 52 4 80 10 102 24" fill="none" stroke="#E0CB9B" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M 18 36 C 38 36 58 44 72 58" fill="none" stroke="#E0CB9B" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M 42 62 C 52 60 62 62 70 68" fill="none" stroke="#E0CB9B" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M 84 60 C 94 56 104 56 114 60" fill="none" stroke="#E0CB9B" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M 136 28 C 148 26 160 30 168 38" fill="none" stroke="#E0CB9B" stroke-width="3.2" stroke-linecap="round"/>
+        <!-- hand feathers wrapping the grip -->
+        <path d="M 148 42 C 162 44 176 48 178 56 C 178 62 170 64 162 62 C 152 60 144 54 144 48 Z" fill="#FFF3CC" stroke="#22344A" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M 158 52 C 164 53 170 55 173 58" fill="none" stroke="#E0CB9B" stroke-width="2.8" stroke-linecap="round"/>
+      </g>
+    </g>
+
+    <!-- pelican head (nods with inertia around the neck pivot) -->
+    <g id="layer-head">
+      <g class="head-nod">
+          <!-- crest feathers -->
+          <path d="M 12 -55 C -2 -67 -17 -75 -31 -77 C -23 -65 -10 -55 4 -49 Z" fill="#FFF1C4" stroke="#22344A" stroke-width="4.5" stroke-linejoin="round"/>
+          <path d="M 23 -62 C 13 -78 0 -88 -19 -93 C -10 -79 -1 -67 11 -57 Z" fill="#FFFFFF" stroke="#22344A" stroke-width="4.5" stroke-linejoin="round"/>
+          <path d="M 35 -67 C 29 -82 18 -92 3 -98 C 8 -85 15 -73 25 -63 Z" fill="#FFF8E0" stroke="#22344A" stroke-width="4.5" stroke-linejoin="round"/>
+
+          <!-- head -->
+          <circle cx="28" cy="-32" r="40" fill="url(#headGrad)" stroke="#22344A" stroke-width="5.5"/>
+          <ellipse cx="35" cy="-15" rx="11" ry="6.5" fill="#FFC2A8" opacity="0.6"/>
+
+          <!-- pouch (behind upper beak) -->
+          <path d="M 58 -20 C 56 22 76 58 116 68 C 158 78 190 40 204 -8 C 180 -16 146 -22 108 -24 C 88 -25 70 -24 58 -20 Z" fill="url(#pouchGrad)" stroke="#22344A" stroke-width="5.5" stroke-linejoin="round"/>
+          <path d="M 78 6 C 96 44 132 58 162 40 C 180 28 190 8 196 -8 C 170 -12 140 -12 110 -8 Z" fill="#F28C12" opacity="0.32"/>
+          <path d="M 78 8 C 80 28 90 42 104 50" fill="none" stroke="#FFF0A0" stroke-width="7" stroke-linecap="round" opacity="0.65"/>
+          <path d="M 128 62 C 138 62 148 58 156 50" fill="none" stroke="#D97B0F" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
+          <path d="M 148 55 C 158 52 166 46 172 38" fill="none" stroke="#D97B0F" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
+
+          <!-- upper beak -->
+          <path d="M 50 -48 C 82 -54 126 -48 164 -38 C 184 -33 200 -26 210 -15 C 214 -10 212 -3 205 -4 C 186 -12 162 -18 134 -22 C 106 -26 78 -24 52 -18 C 46 -28 46 -40 50 -48 Z" fill="url(#beakGrad)" stroke="#22344A" stroke-width="5.5" stroke-linejoin="round"/>
+          <path d="M 74 -43 C 108 -47 146 -42 176 -32" fill="none" stroke="#FFEEA8" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+          <ellipse cx="96" cy="-36" rx="6" ry="3.4" fill="#B5620E" opacity="0.8" transform="rotate(-10 96 -36)"/>
+          <path d="M 60 -21 Q 68 -15 78 -19" fill="none" stroke="#22344A" stroke-width="3.5" stroke-linecap="round"/>
+
+          <!-- eye + brow -->
+          <circle cx="42" cy="-46" r="9.2" fill="#22344A"/>
+          <circle cx="39" cy="-49.2" r="3.1" fill="#FFFFFF"/>
+          <circle cx="45.4" cy="-43.2" r="1.6" fill="#FFFFFF"/>
+          <path d="M 32 -61 Q 42 -68 54 -61" fill="none" stroke="#22344A" stroke-width="3.5" stroke-linecap="round"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- ================= FOREGROUND GRASS (fastest parallax) ================= -->
+  <g id="layer-foreground" class="track fg-track">
+    <use href="#tile-fg" x="0"/>
+    <use href="#tile-fg" x="700"/>
+    <use href="#tile-fg" x="1400"/>
+  </g>
+</svg>
+</div>
+</body>
+</html>

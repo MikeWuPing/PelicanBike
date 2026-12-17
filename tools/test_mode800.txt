@@ -1,0 +1,4 @@
+serialwait|PELICANREADY
+t3
+screendump tcg800
+done

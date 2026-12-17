@@ -1,0 +1,35 @@
+serialwait|PELICANREADY
+t0.5
+h
+t0.3
+screendump hero_a
+t0.45
+screendump hero_b
+t0.45
+screendump hero_c
+t0.45
+screendump hero_d
+spc
+t0.4
+screendump paused
+t0.8
+screendump paused2
+spc
+t0.3
+equal
+t0.3
+screendump speed125
+minus
+minus
+t0.3
+screendump speed75
+r
+t0.3
+spc
+t0.2
+screendump paused_reset
+spc
+t0.3
+esc
+t1.5
+done
